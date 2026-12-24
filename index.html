@@ -3,9 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BLOCKVERSE — 0.2</title>
+<title>BLOCKVERSE — 0.4</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#85c7ed;font-family:system-ui,-apple-system,Arial;color:#fff}canvas{display:block;width:100%;height:100%;touch-action:none}
+:root{color-scheme:dark}*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;position:fixed;inset:0;background:#85c7ed;font-family:system-ui,-apple-system,Arial;color:#fff;overscroll-behavior:none;touch-action:none}
+#gameRoot{position:fixed;inset:0;width:100vw;height:100dvh;overflow:hidden;touch-action:none;overscroll-behavior:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+@media (orientation:portrait){
+ #gameRoot{width:100dvh;height:100vw;left:100vw;top:0;right:auto;bottom:auto;transform:rotate(90deg);transform-origin:top left}
+}
 .panel{background:#111b26d9;border:1px solid #ffffff35;border-radius:12px;padding:9px 12px;backdrop-filter:blur(8px);box-shadow:0 4px 18px #0002}
 #top{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
 #brand{font-weight:850;letter-spacing:1px;font-size:15px}small{opacity:.7;font-weight:500;letter-spacing:0}
@@ -33,9 +39,10 @@ button{font:inherit;cursor:pointer}.menuBtn{width:100%;padding:11px;margin-top:8
 </style>
 </head>
 <body>
+<div id="gameRoot">
 <canvas id="view"></canvas>
 <div id="top">
- <div class="panel"><div id="brand">BLOCKVERSE <small>0.2 · OFFLINE</small></div><div id="stats">Мир: Новый · X: 0 Z: 0</div></div>
+ <div class="panel"><div id="brand">BLOCKVERSE <small>0.4 · OFFLINE</small></div><div id="stats">Мир: Новый · X: 0 Z: 0</div></div>
  <div class="panel" id="help"><b>Управление</b><br>WASD — движение · мышь — обзор · Space — прыжок<br>ЛКМ — сломать блок · ПКМ — поставить · 1–6 — выбрать блок<br>Esc — меню · клик по экрану захватывает мышь</div>
 </div>
 <button id="mode">РЕЖИМ: ТВОРЧЕСТВО</button>
@@ -57,9 +64,9 @@ button{font:inherit;cursor:pointer}.menuBtn{width:100%;padding:11px;margin-top:8
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=s=>document.querySelector(s), canvas=$('#view');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerHeight>innerWidth?innerHeight:innerWidth,innerHeight>innerWidth?innerWidth:innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x86c8ed);scene.fog=new THREE.Fog(0x86c8ed,34,105);
-const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,180);
+const camera=new THREE.PerspectiveCamera(72,(innerHeight>innerWidth?innerHeight/innerWidth:innerWidth/innerHeight),.1,180);
 scene.add(new THREE.HemisphereLight(0xdaf1ff,0x59613a,1.9));
 const sun=new THREE.DirectionalLight(0xfff0d2,2.1);sun.position.set(35,55,18);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);scene.add(sun);
 const mats={
@@ -118,7 +125,10 @@ function placeBlock(){const h=hit();if(!h||h.distance>7)return;const p=h.object.
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){if(e.button===0)breakBlock();if(e.button===2)placeBlock();if(document.pointerLockElement!==canvas)canvas.requestPointerLock?.()}else{touching=true;lastX=e.clientX;lastY=e.clientY}});
 let touching=false,lastX=0,lastY=0;
-canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&document.pointerLockElement===canvas){player.yaw-=e.movementX*.0024;player.pitch=THREE.MathUtils.clamp(player.pitch-e.movementY*.0024,-1.45,1.45)}else if(e.pointerType!=='mouse'&&touching){player.yaw-=(e.clientX-lastX)*.006;player.pitch=THREE.MathUtils.clamp(player.pitch-(e.clientY-lastY)*.006,-1.3,1.3);lastX=e.clientX;lastY=e.clientY}});
+canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&document.pointerLockElement===canvas){player.yaw-=e.movementX*.0024;player.pitch=THREE.MathUtils.clamp(player.pitch-e.movementY*.0024,-1.45,1.45)}else if(e.pointerType!=='mouse'&&touching){const dx=e.clientX-lastX,dy=e.clientY-lastY;
+ if(window.innerHeight>window.innerWidth){player.yaw-=dy*.006;player.pitch=THREE.MathUtils.clamp(player.pitch+dx*.006,-1.3,1.3)}
+ else{player.yaw-=dx*.006;player.pitch=THREE.MathUtils.clamp(player.pitch-dy*.006,-1.3,1.3)}
+ lastX=e.clientX;lastY=e.clientY}});
 canvas.addEventListener('pointerup',()=>touching=false);canvas.addEventListener('pointercancel',()=>touching=false);
 window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if('123456'.includes(e.key))choose(order[Number(e.key)-1]);if(e.code==='Space'){e.preventDefault();jump()}if(e.key==='Escape')openMenu()});
 window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
@@ -142,8 +152,22 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/10
  if(dirty&&now-lastSave>15000){saveWorld();lastSave=now}
  renderer.render(scene,camera)}
 requestAnimationFrame(frame);
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+function resizeGame(){const w=innerHeight>innerWidth?innerHeight:innerWidth,h=innerHeight>innerWidth?innerWidth:innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
+window.addEventListener('resize',resizeGame);window.addEventListener('orientationchange',()=>setTimeout(resizeGame,250));
 window.addEventListener('beforeunload',()=>{if(dirty)saveWorld()});
 toast('Мир готов. Постройте своё первое убежище.');
+</script>
+</div>
+<script>
+(()=> {
+ const stop=e=>e.preventDefault();
+ document.addEventListener('contextmenu',stop,{passive:false});
+ document.addEventListener('selectstart',stop,{passive:false});
+ document.addEventListener('dragstart',stop,{passive:false});
+ document.addEventListener('gesturestart',stop,{passive:false});
+ document.addEventListener('gesturechange',stop,{passive:false});
+ document.addEventListener('gestureend',stop,{passive:false});
+ document.addEventListener('touchmove',e=>{if(!e.target.closest('button'))e.preventDefault()},{passive:false});
+})();
 </script>
 </body></html>
