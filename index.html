@@ -16,9 +16,9 @@ canvas{display:block;width:100%;height:100%}
 #topbuttons{position:fixed;z-index:8;top:5px;left:50%;transform:translateX(-50%);display:flex;gap:5px}
 #topbuttons button{width:43px;height:36px;border:2px solid #687789;background:#9baec7d9;color:#33465b;font-size:21px;font-weight:bold;border-radius:4px}
 #cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:white;font-size:27px;text-shadow:0 1px 5px #333;pointer-events:none;z-index:4}
-#dpad{position:fixed;z-index:8;left:20px;bottom:75px;width:160px;height:145px;display:grid;grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,45px);gap:3px}
-#dpad button,#actions button{border:2px solid #d5d9dcaa;background:#a4b4c18c;color:#34414b;border-radius:4px;font-size:23px;font-weight:bold}
-#up{grid-column:2;grid-row:1}#left{grid-column:1;grid-row:2}#down{grid-column:2;grid-row:2}#right{grid-column:3;grid-row:2}
+#dpad{position:fixed;z-index:8;left:22px;bottom:75px;width:148px;height:148px;border:3px solid #e8edf0aa;border-radius:50%;background:#17232d55;display:flex;align-items:center;justify-content:center;touch-action:none}
+#stick{width:62px;height:62px;border:3px solid #e4e9edcc;border-radius:50%;background:#8799a9bb;box-shadow:0 2px 8px #0005;transform:translate(0,0);pointer-events:none}
+#actions button{border:2px solid #d5d9dcaa;background:#a4b4c18c;color:#34414b;border-radius:4px;font-size:23px;font-weight:bold}
 #actions{position:fixed;z-index:8;right:20px;bottom:80px;display:flex;align-items:end;gap:9px}
 #actions button{width:65px;height:65px;font-size:12px;line-height:1.1}
 #actions #jump{width:72px;height:72px;border-radius:50%;font-size:13px}
@@ -49,9 +49,7 @@ canvas{display:block;width:100%;height:100%}
 <div id="cross">+</div>
 <div id="status">Здоровье: 20 · Голод: 20</div>
 <button id="mode">РЕЖИМ: ТВОРЧЕСТВО</button>
-<div id="dpad">
- <button id="up" data-move="forward">▲</button><button id="left" data-move="left">◀</button><button id="down" data-move="back">▼</button><button id="right" data-move="right">▶</button>
-</div>
+<div id="dpad" aria-label="Джойстик движения"><div id="stick"></div></div>
 <div id="actions"><button id="break">УДАР</button><button id="place">ПОСТАВИТЬ</button><button id="jump">ПРЫЖОК</button></div>
 <div id="hotbar"></div>
 <div id="menu"><div><h2>BLOCKVERSE</h2><button id="resume">Продолжить</button><button id="save">Сохранить</button></div></div>
@@ -157,23 +155,39 @@ function bindGameAction(id,action){
 }
 bindGameAction('#place',placeTarget);
 bindGameAction('#jump',()=>physics.jump(player));
-document.querySelectorAll('[data-move]').forEach(button=>{
- const direction=button.dataset.move;
- const startMove=e=>{if(e)e.preventDefault();held[direction]=true;button.classList.add('pressed');};
- const stopMove=e=>{if(e)e.preventDefault();held[direction]=false;button.classList.remove('pressed');};
- // Pointer Events for modern browsers.
- button.addEventListener('pointerdown',startMove,{passive:false});
- button.addEventListener('pointerup',stopMove,{passive:false});
- button.addEventListener('pointercancel',stopMove,{passive:false});
- button.addEventListener('lostpointercapture',stopMove,{passive:false});
- // Touch fallback for iOS Safari / embedded browsers.
- button.addEventListener('touchstart',startMove,{passive:false});
- button.addEventListener('touchend',stopMove,{passive:false});
- button.addEventListener('touchcancel',stopMove,{passive:false});
-});
-window.addEventListener('pointerup',()=>{for(const k of Object.keys(held))held[k]=false;});
-window.addEventListener('touchend',()=>{for(const k of Object.keys(held))held[k]=false;},{passive:true});
-window.addEventListener('blur',()=>{for(const k of Object.keys(held))held[k]=false;});
+const joystick=document.querySelector('#dpad');
+const stick=document.querySelector('#stick');
+let joyPointer=null,joyX=0,joyY=0;
+function updateJoystick(e){
+ const r=joystick.getBoundingClientRect();
+ const cx=r.left+r.width/2,cy=r.top+r.height/2;
+ const max=43;
+ let x=(e.clientX-cx)/max,y=(e.clientY-cy)/max;
+ const length=Math.hypot(x,y);
+ if(length>1){x/=length;y/=length;}
+ joyX=x;joyY=y;
+ stick.style.transform=`translate(${x*max}px,${y*max}px)`;
+ held.forward=joyY<-.18;
+ held.back=joyY>.18;
+ held.left=joyX<-.18;
+ held.right=joyX>.18;
+}
+function resetJoystick(){
+ joyPointer=null;joyX=0;joyY=0;
+ held.forward=held.back=held.left=held.right=false;
+ stick.style.transform='translate(0,0)';
+}
+joystick.addEventListener('pointerdown',e=>{
+ e.preventDefault();joyPointer=e.pointerId;
+ try{joystick.setPointerCapture(e.pointerId)}catch(_){}
+ updateJoystick(e);
+},{passive:false});
+joystick.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer){e.preventDefault();updateJoystick(e)}},{passive:false});
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])joystick.addEventListener(ev,e=>{if(e.pointerId===joyPointer)resetJoystick()});
+joystick.addEventListener('touchstart',e=>{e.preventDefault();if(e.changedTouches[0])updateJoystick(e.changedTouches[0])},{passive:false});
+joystick.addEventListener('touchmove',e=>{e.preventDefault();if(e.changedTouches[0])updateJoystick(e.changedTouches[0])},{passive:false});
+joystick.addEventListener('touchend',e=>{e.preventDefault();resetJoystick()},{passive:false});
+joystick.addEventListener('touchcancel',resetJoystick,{passive:false});
 let look=false,lastX=0,lastY=0;
 canvas.addEventListener('pointerdown',e=>{look=true;lastX=e.clientX;lastY=e.clientY});
 canvas.addEventListener('pointermove',e=>{
