@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {BLOCK_CATALOG,getBlockDefinition,getBreakDuration} from '../js/block-catalog.js';
+import {terrainColumn,caveAt,oreAt} from '../js/worldgen.js';
+import {Inventory,RECIPES} from '../js/inventory.js';
+import {Creature} from '../js/entities.js';
+
+test('block catalogue exposes 234 unique block ids',()=>{
+ assert.equal(BLOCK_CATALOG.length,234);
+ assert.equal(new Set(BLOCK_CATALOG.map(x=>x.name)).size,234);
+ assert.ok(getBlockDefinition('stone'));
+ assert.ok(getBreakDuration('stone')>getBreakDuration('grass'));
+});
+test('world generation is deterministic and returns supported biome',()=>{
+ const a=terrainColumn(12,-8,77),b=terrainColumn(12,-8,77);
+ assert.deepEqual(a,b);
+ assert.ok(['snow','desert','savanna','forest','plains'].includes(a.biome));
+ assert.equal(typeof caveAt(3,-10,8,7),'boolean');
+ assert.ok(oreAt(1,-20,1,7)===null||typeof oreAt(1,-20,1,7)==='string');
+});
+test('inventory crafting consumes ingredients and produces output',()=>{
+ const inv=new Inventory();inv.add('wood',1);
+ const recipe=RECIPES.find(x=>x.id==='planks');
+ assert.ok(inv.craft(recipe));
+ assert.equal(inv.count('wood'),0);
+ assert.equal(inv.count('planks'),4);
+});
+test('creature chases player and takes damage',()=>{
+ const mob=new Creature({id:1,kind:'test',x:0,y:0,z:0,health:2,speed:1,hostile:true});
+ mob.update(.2,{x:10,y:0,z:0});
+ assert.ok(mob.x>0);
+ assert.equal(mob.damage(2),true);
+});
