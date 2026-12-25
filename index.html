@@ -109,8 +109,14 @@ const ray=new THREE.Raycaster();
 function targeted(){ray.setFromCamera(new THREE.Vector2(0,0),camera);return ray.intersectObjects(objects,false)[0]}
 function removeTarget(){const h=targeted();if(!h||h.distance>7)return;const m=h.object;scene.remove(m);blocks.delete(key(m.userData.x,m.userData.y,m.userData.z));const i=objects.indexOf(m);if(i>=0)objects.splice(i,1)}
 function placeTarget(){const h=targeted();if(!h||h.distance>7)return;const p=h.object.position.clone().add(h.face.normal);const x=Math.round(p.x),y=Math.round(p.y),z=Math.round(p.z);if(Math.abs(x-player.x)<1&&Math.abs(z-player.z)<1&&Math.abs(y-player.y)<2)return;addBlock(x,y,z,selected)}
-document.querySelector('#break').onclick=removeTarget;document.querySelector('#place').onclick=placeTarget;
-document.querySelector('#jump').onclick=()=>{if(player.y<=terrainHeight(player.x,player.z)+2.05)player.vy=7};
+function bindGameAction(id,action){
+ const button=document.querySelector(id);
+ button.addEventListener('pointerdown',e=>{e.preventDefault();action()},{passive:false});
+ button.addEventListener('click',e=>e.preventDefault());
+}
+bindGameAction('#break',removeTarget);
+bindGameAction('#place',placeTarget);
+bindGameAction('#jump',()=>{if(player.y<=terrainHeight(Math.round(player.x),Math.round(player.z))+2.15)player.vy=7;});
 document.querySelectorAll('[data-move]').forEach(b=>{const k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();held[k]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>held[k]=false))});
 let look=false,lastX=0,lastY=0;
 canvas.addEventListener('pointerdown',e=>{look=true;lastX=e.clientX;lastY=e.clientY});
