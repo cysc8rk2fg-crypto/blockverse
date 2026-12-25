@@ -251,7 +251,7 @@ const creatureGeometry=new THREE.BoxGeometry(.8,1.25,.8);
 function spawnCreature(x,z,hostile=false){const y=terrainHeight(Math.round(x),Math.round(z))+2.1;const creature=new Creature({id:creatureMeshes.length,kind:hostile?'hostile':'animal',x,y,z,hostile,speed:hostile?1.55:.75,health:hostile?20:8});const mesh=new THREE.Mesh(creatureGeometry,creatureMaterial[hostile?'hostile':'passive']);mesh.position.set(x,y-.45,z);scene.add(mesh);creatureMeshes.push({creature,mesh});}
 for(let i=0;i<7;i++)spawnCreature((i%4)*5-8,Math.floor(i/4)*7-5,false);
 for(let i=0;i<3;i++)spawnCreature(i*6-6,-10,true);
-const held={};let selected='grass',mode='creative',health=20,hunger=20;
+const held={};let selected='grass',mode='creative',health=20,hunger=20,playerDamageCooldown=0;
 const inventory=new Inventory(36);
 const items=['grass','dirt','stone','wood','leaves','sand','coal_ore','iron_ore','diamond_ore'];
 const icons={grass:'🟩',dirt:'🟫',stone:'⬜',wood:'🪵',leaves:'🌿',sand:'🟨',coal_ore:'⚫',iron_ore:'⛓️',diamond_ore:'💎'};
@@ -261,8 +261,10 @@ function renderInventory(){
  refreshHotbar();
  const root=document.querySelector('#inventoryItems');root.innerHTML='';
  for(const [id,count] of inventory.items){
-  const cell=document.createElement('div');cell.className='invCell';
-  cell.innerHTML='<strong>'+count+'</strong>'+(ITEM_LABELS[id]||id);root.append(cell);
+  const cell=document.createElement('button');cell.type='button';cell.className='invCell';
+  cell.innerHTML='<strong>'+count+'</strong>'+(ITEM_LABELS[id]||id);
+  cell.addEventListener('click',()=>{if(items.includes(id)){selected=id;document.querySelectorAll('.slot').forEach(slot=>slot.classList.toggle('active',slot.dataset.type===id));inventoryPanel.style.display='none';}});
+  root.append(cell);
  }
  const recipes=document.querySelector('#recipeList');recipes.innerHTML='';
  for(const recipe of RECIPES){
@@ -321,7 +323,7 @@ function updateBreaking(now){
  breakButton.textContent='ЛОМАТЬ '+Math.floor(progress*100)+'%';
  if(progress>=1){clearCrackOverlay();const drop=mesh.userData.type==='stone'?'cobblestone':mesh.userData.type;const collected=mode==='creative'||inventory.add(drop,1)===1;if(collected){refreshHotbar();removeBlock(mesh);if(mode==='survival'&&inventoryPanel.style.display==='block')renderInventory();}else{breakButton.textContent='ИНВЕНТАРЬ ПОЛОН';}breakKey='';breakMesh=null;breakStarted=now;}
 }
-function placeTarget(){const h=targeted();if(!h||h.distance>7)return;const p=h.object.position.clone().add(h.face.normal);const x=Math.round(p.x),y=Math.round(p.y),z=Math.round(p.z);if(Math.abs(x-player.x)<1&&Math.abs(z-player.z)<1&&Math.abs(y-player.y)<2)return;const id=key(x,y,z);if(blocks.has(id))return;if(mode==='survival'&&!inventory.remove(selected,1))return;addBlock(x,y,z,selected);removedBlocks.delete(id);placedBlocks.set(id,{x,y,z,type:selected});refreshHotbar()}
+function placeTarget(){const h=targeted();if(!h||h.distance>7)return;const p=h.object.position.clone().add(h.face.normal);const x=Math.round(p.x),y=Math.round(p.y),z=Math.round(p.z);const id=key(x,y,z);if(blocks.has(id)||physics.collides(x,player.y,z))return;if(mode==='survival'&&!inventory.remove(selected,1))return;addBlock(x,y,z,selected);removedBlocks.delete(id);placedBlocks.set(id,{x,y,z,type:selected});refreshHotbar()}
 function bindGameAction(id,action){
  const button=document.querySelector(id);
  button.addEventListener('pointerdown',e=>{e.preventDefault();action()},{passive:false});
@@ -346,6 +348,7 @@ bindGameAction('#jump',()=>physics.jump(player));
 // not only from the render loop. This avoids a stuck held-key state on iOS.
 const activeMoves=new Map();
 function startMove(button){
+ if(deathShown||document.querySelector('#menu').style.display==='flex'||inventoryPanel.style.display==='block')return;
  const direction=button.dataset.move;
  if(activeMoves.has(direction))return;
  held[direction]=true;
@@ -389,7 +392,7 @@ window.addEventListener('blur',()=>{for(const direction of Object.values(keyboar
 window.addEventListener('blur',stopAllMoves);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAllMoves();});
 let look=false,lastX=0,lastY=0;
-canvas.addEventListener('pointerdown',e=>{look=true;lastX=e.clientX;lastY=e.clientY});
+canvas.addEventListener('pointerdown',e=>{if(deathShown||document.querySelector('#menu').style.display==='flex'||inventoryPanel.style.display==='block')return;look=true;lastX=e.clientX;lastY=e.clientY;try{canvas.setPointerCapture(e.pointerId)}catch(_){}});
 canvas.addEventListener('pointermove',e=>{
  if(!look)return;
  const portrait=window.matchMedia('(orientation: portrait)').matches;
@@ -402,8 +405,9 @@ canvas.addEventListener('pointermove',e=>{
 });
 ['pointerup','pointercancel'].forEach(ev=>canvas.addEventListener(ev,()=>look=false));
 document.querySelector('#mode').onclick=e=>{mode=mode==='creative'?'survival':'creative';e.target.textContent='РЕЖИМ: '+(mode==='creative'?'ТВОРЧЕСТВО':'ВЫЖИВАНИЕ');refreshHotbar();};
-document.querySelector('#pause').onclick=()=>document.querySelector('#menu').style.display='flex';
-document.querySelector('#resume').onclick=()=>document.querySelector('#menu').style.display='none';
+function setPaused(paused){document.querySelector('#menu').style.display=paused?'flex':'none';stopAllMoves();stopBreaking();look=false;}
+document.querySelector('#pause').onclick=()=>setPaused(true);
+document.querySelector('#resume').onclick=()=>setPaused(false);
 function saveWorld(showMessage=true){
  const data={version:1,inventory:inventory.serialize(),player:{x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch},mode,health,hunger,removed:[...removedBlocks],placed:[...placedBlocks.values()],savedAt:Date.now()};
  try{
@@ -422,7 +426,7 @@ function loadWorld(){
   if(Array.isArray(data.inventory))inventory.restore(data.inventory);
   for(const id of data.removed||[]){const mesh=blocks.get(id);if(mesh){scene.remove(mesh);blocks.delete(id);const i=objects.indexOf(mesh);if(i>=0)objects.splice(i,1);}removedBlocks.add(id);}
   for(const item of data.placed||[]){if(!item||!Number.isFinite(item.x)||!Number.isFinite(item.y)||!Number.isFinite(item.z)||typeof item.type!=='string')continue;addBlock(item.x,item.y,item.z,item.type);placedBlocks.set(key(item.x,item.y,item.z),item);}
-  if(data.player&&[data.player.x,data.player.y,data.player.z,data.player.yaw].every(Number.isFinite)){
+  if(data.player&&[data.player.x,data.player.y,data.player.z,data.player.yaw,data.player.pitch??0].every(Number.isFinite)){
    Object.assign(player,data.player);player.vy=0;player.grounded=true;
   }
   if(data.mode==='survival'||data.mode==='creative'){mode=data.mode;document.querySelector('#mode').textContent='РЕЖИМ: '+(mode==='creative'?'ТВОРЧЕСТВО':'ВЫЖИВАНИЕ');}
@@ -434,6 +438,7 @@ loadWorld();
 refreshHotbar();
 document.querySelector('#save').onclick=()=>{if(saveWorld())document.querySelector('#menu').style.display='none';};
 window.addEventListener('pagehide',()=>saveWorld(false));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopAllMoves();stopBreaking();saveWorld(false);}});
 
 document.querySelector('#chat').onclick=()=>{renderInventory();inventoryPanel.style.display='block';};
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
@@ -446,6 +451,7 @@ function updateDayNight(dt){worldTime=(worldTime+dt)%DAY_LENGTH;const phase=worl
 let deathShown=false;
 document.querySelector('#respawn').addEventListener('click',()=>{health=20;hunger=20;player.x=0;player.z=5;player.y=terrainHeight(0,5)+2.3;player.vy=0;player.grounded=true;deathShown=false;document.querySelector('#gameOver').style.display='none';updateWorldChunks(true);saveWorld(false);});
 function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-previous)/1000,.04);previous=now;
+ if(document.querySelector('#menu').style.display==='flex'||inventoryPanel.style.display==='block'){renderer.render(scene,camera);return;}
  if(health<=0){health=0;if(!deathShown){deathShown=true;stopAllMoves();stopBreaking();document.querySelector('#gameOver').style.display='flex';saveWorld(false);}}
  if(deathShown){document.querySelector('#health').textContent='';document.querySelector('#food').textContent='';renderer.render(scene,camera);return;}
  updateBreaking(now);
@@ -453,7 +459,8 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-previous
  autoSaveClock+=dt;
  if(autoSaveClock>=30){autoSaveClock=0;saveWorld(false);}
  updateDayNight(dt);
- for(const entry of creatureMeshes){const damage=entry.creature.update(dt,player);entry.mesh.position.set(entry.creature.x,terrainHeight(Math.round(entry.creature.x),Math.round(entry.creature.z))+1.65+Math.sin(entry.creature.phase*5)*.04,entry.creature.z);entry.mesh.rotation.y=entry.creature.phase;if(damage)health=Math.max(0,health-damage);if(entry.creature.dead)entry.mesh.visible=false;}
+ playerDamageCooldown=Math.max(0,playerDamageCooldown-dt);
+ for(const entry of creatureMeshes){const damage=entry.creature.update(dt,player);const mobFloor=terrainHeight(Math.round(entry.creature.x),Math.round(entry.creature.z));entry.mesh.position.set(entry.creature.x,mobFloor+1.65+Math.sin(entry.creature.phase*5)*.04,entry.creature.z);entry.mesh.rotation.y=entry.creature.phase;if(damage&&playerDamageCooldown===0){health=Math.max(0,health- damage);playerDamageCooldown=1;}if(entry.creature.dead)entry.mesh.visible=false;}
  const forward={x:-Math.sin(player.yaw),z:-Math.cos(player.yaw)},right={x:Math.cos(player.yaw),z:-Math.sin(player.yaw)};let dx=0,dz=0;
  if(held.forward){dx+=forward.x;dz+=forward.z}if(held.back){dx-=forward.x;dz-=forward.z}if(held.left){dx-=right.x;dz-=right.z}if(held.right){dx+=right.x;dz+=right.z}
  const len=Math.hypot(dx,dz)||1;
