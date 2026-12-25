@@ -146,7 +146,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-previous
  const stepX=dx/len*5*dt,stepZ=dz/len*5*dt;
  // Коллизия игрока с блоками: деревья, стволы, листья и рельеф.
  function blockedAt(px,pz){
-  const radius=.32,feet=player.y-1.6,head=player.y+.2;
+  const radius=.32,feet=player.y-1.5,head=player.y+.3;
   for(let bx=Math.floor(px-radius-.5);bx<=Math.ceil(px+radius+.5);bx++)
    for(let bz=Math.floor(pz-radius-.5);bz<=Math.ceil(pz+radius+.5);bz++)
     for(let by=Math.floor(feet-.5);by<=Math.ceil(head+.5);by++){
