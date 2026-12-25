@@ -10,6 +10,7 @@ import {createSaveSnapshot,parseSaveSnapshot,SAVE_VERSION} from '../js/save.js';
 import {getBlockDrops,collectDrops} from '../js/drops.js';
 import {buildChunkMesh,chunkMeshStats} from '../js/mesh-builder.js';
 import {ChunkIndex,ChunkBuildQueue} from '../js/chunk-index.js';
+import {DAY_LENGTH,sampleDayNight,weatherForDay,advanceWeather} from '../js/environment.js';
 
 test('block catalogue exposes 234 unique block ids',()=>{
  assert.equal(BLOCK_CATALOG.length,234);
@@ -224,4 +225,28 @@ test('chunk build queue deduplicates jobs and prioritizes nearby work',()=>{
 test('chunk build queue validates limits and supports clearing',()=>{
  const queue=new ChunkBuildQueue();queue.enqueue(16,0,2);assert.throws(()=>queue.take(-1),RangeError);
  queue.clear();assert.equal(queue.size,0);
+});
+
+test('day-night cycle stays within valid light and sky ranges',()=>{
+ const dawn=sampleDayNight(0),mid=sampleDayNight(DAY_LENGTH/2),wrap=sampleDayNight(DAY_LENGTH);
+ assert.ok(dawn.daylight>=.08&&dawn.daylight<=1);
+ assert.ok(mid.daylight>=.08&&mid.daylight<=1);
+ assert.deepEqual(dawn,wrap);
+ assert.equal(typeof dawn.isNight,'boolean');
+});
+test('day-night sampler rejects invalid cycle values',()=>{
+ assert.throws(()=>sampleDayNight(NaN),TypeError);assert.throws(()=>sampleDayNight(0,0),TypeError);
+});
+test('weather selection is deterministic for the same day and seed',()=>{
+ assert.equal(weatherForDay(12,99),weatherForDay(12,99));
+ assert.ok(['clear','cloudy','rain','storm'].includes(weatherForDay(12,99)));
+});
+test('weather clock signals transitions after state-specific duration',()=>{
+ const start=advanceWeather('rain',20,60),done=advanceWeather('rain',31,60);
+ assert.equal(start.transitionDue,false);assert.equal(done.transitionDue,true);
+ assert.equal(done.weather,'rain');
+});
+test('weather clock rejects negative elapsed time and unknown states',()=>{
+ assert.throws(()=>advanceWeather('snow',1),TypeError);
+ assert.throws(()=>advanceWeather('clear',-1),TypeError);
 });
