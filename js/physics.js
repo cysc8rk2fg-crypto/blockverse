@@ -56,7 +56,7 @@ export class VoxelPhysics {
   }
  }
  jump(player){
-  if(player.grounded||player.y<=this.groundY(player.x,player.z)+.04){
+  if(player.grounded){
    player.vy=this.jumpSpeed;player.grounded=false;return true;
   }
   return false;
