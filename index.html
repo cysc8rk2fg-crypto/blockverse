@@ -54,7 +54,12 @@ canvas{display:block;width:100%;height:100%}
 <div id="cross">+</div>
 <div id="status">Здоровье: 20 · Голод: 20</div>
 <button id="mode">РЕЖИМ: ТВОРЧЕСТВО</button>
-<div id="dpad" aria-label="Кнопки движения"><button id="up" data-move="forward">▲</button><button id="left" data-move="left">◀</button><button id="down" data-move="back">▼</button><button id="right" data-move="right">▶</button></div>
+<div id="dpad" aria-label="Кнопки движения">
+ <button id="up" data-move="forward" style="grid-column:2;grid-row:1">▲</button>
+ <button id="left" data-move="left" style="grid-column:1;grid-row:2">◀</button>
+ <button id="down" data-move="back" style="grid-column:2;grid-row:2">▼</button>
+ <button id="right" data-move="right" style="grid-column:3;grid-row:2">▶</button>
+</div>
 <div id="actions"><button id="break">УДАР</button><button id="place">ПОСТАВИТЬ</button><button id="jump">ПРЫЖОК</button></div>
 <div id="hotbar"></div>
 <div id="menu"><div><h2>BLOCKVERSE</h2><button id="resume">Продолжить</button><button id="save">Сохранить</button></div></div>
