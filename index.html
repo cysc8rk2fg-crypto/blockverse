@@ -112,6 +112,58 @@ const camera=new THREE.PerspectiveCamera(72,1,.1,120);
 scene.add(new THREE.HemisphereLight(0xffffff,0x65734d,2));
 const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(20,35,10);scene.add(sun);
 const mats={grass:new THREE.MeshLambertMaterial({color:0x65a84b}),dirt:new THREE.MeshLambertMaterial({color:0x80502f}),stone:new THREE.MeshLambertMaterial({color:0x858585}),wood:new THREE.MeshLambertMaterial({color:0x98602f}),leaves:new THREE.MeshLambertMaterial({color:0x347d43}),snow:new THREE.MeshLambertMaterial({color:0xe9f3f8}),sand:new THREE.MeshLambertMaterial({color:0xd9c27a}),coal_ore:new THREE.MeshLambertMaterial({color:0x383838}),iron_ore:new THREE.MeshLambertMaterial({color:0xb18d78}),gold_ore:new THREE.MeshLambertMaterial({color:0xd7b83f}),diamond_ore:new THREE.MeshLambertMaterial({color:0x42d6d5})};
+// Original high-detail pixel textures for BLOCKVERSE (32x32, crisp nearest filtering).
+function makeVoxelTexture(kind){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=32;
+ const ctx=canvas.getContext('2d',{alpha:true});let seed=kind.split('').reduce((n,c)=>Math.imul(n^c.charCodeAt(0),16777619)>>>0,2166136261);
+ const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ const palettes={
+  grass:['#477d32','#568f39','#659f42','#3d702d','#78ad4b'],
+  grassSide:['#477d32','#568f39','#659f42','#3d702d','#80502f','#98613b','#a66e45'],
+  dirt:['#70472c','#805333','#90603b','#5f3b26','#a06d45'],
+  stone:['#777b7d','#858a8c','#969a9b','#666b6d','#a5a8a8'],
+  wood:['#704322','#82502a','#965d31','#aa6d3b','#583719'],
+  leaves:['#245d2c','#2f7134','#3b843d','#4b9846','#1c4d27'],
+  snow:['#dcebf0','#f4f8fa','#c8dce5','#ffffff','#b7ceda'],
+  sand:['#c7ae70','#d8c184','#e5d198','#b89c60','#eedba7'],
+  coal_ore:['#747879','#24282a','#3a3f40','#85898a'],
+  iron_ore:['#777b7d','#b68e78','#c8a28b','#8e6e5c'],
+  gold_ore:['#777b7d','#e2bd45','#f4d45d','#b58c28'],
+  diamond_ore:['#777b7d','#42cbd0','#78eff0','#268eaa']
+ };
+ const colors=palettes[kind]||palettes.stone;
+ ctx.fillStyle=colors[0];ctx.fillRect(0,0,32,32);
+ for(let y=0;y<32;y+=2)for(let x=0;x<32;x+=2){
+  const c=colors[Math.floor(rand()*colors.length)];ctx.fillStyle=c;ctx.fillRect(x,y,2,2);
+ }
+ // Characteristic pixel motifs: soil flecks, stone mineral clusters, bark grain and leaf highlights.
+ if(kind==='grassSide'){
+  ctx.fillStyle='#477d32';ctx.fillRect(0,0,32,8);ctx.fillStyle='#659f42';
+  for(let x=0;x<32;x+=4)ctx.fillRect(x,7+(x%3),4,2);
+  ctx.fillStyle='#80502f';ctx.fillRect(0,10,32,22);
+  for(let i=0;i<42;i++){ctx.fillStyle=colors[1+Math.floor(rand()*4)];ctx.fillRect(Math.floor(rand()*32),10+Math.floor(rand()*22),2,2);}
+ }
+ if(kind==='wood'){
+  for(let x=3;x<32;x+=7){ctx.fillStyle='#5c371c';ctx.fillRect(x,0,1,32);ctx.fillStyle='#b17a43';ctx.fillRect(x+2,0,1,32);}
+ }
+ if(kind.endsWith('_ore')){
+  for(let i=0;i<8;i++){const x=2+Math.floor(rand()*27),y=2+Math.floor(rand()*27);ctx.fillStyle=colors[1+Math.floor(rand()*(colors.length-1))];ctx.fillRect(x,y,3,3);ctx.fillRect(x+1,y-1,2,1);}
+ }
+ if(kind==='leaves'){
+  for(let i=0;i<24;i++){ctx.fillStyle=rand()>.5?'#a0c85a':'#173f22';ctx.fillRect(Math.floor(rand()*32),Math.floor(rand()*32),2,2);}
+ }
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+ texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestMipmapLinearFilter;texture.generateMipmaps=true;
+ return texture;
+}
+const voxelTextures={};
+for(const kind of ['grass','grassSide','dirt','stone','wood','leaves','snow','sand','coal_ore','iron_ore','gold_ore','diamond_ore']){
+ voxelTextures[kind]=makeVoxelTexture(kind);
+}
+for(const kind of ['grass','dirt','stone','wood','leaves','snow','sand','coal_ore','iron_ore','gold_ore','diamond_ore']){
+ mats[kind].map=voxelTextures[kind];mats[kind].color.set(0xffffff);mats[kind].needsUpdate=true;
+}
+const voxelGrassSide=new THREE.MeshLambertMaterial({map:voxelTextures.grassSide});
 const blockGeo=new THREE.BoxGeometry(1,1,1),blocks=new Map(),objects=[];
 let crackOverlay=null,crackStage=-1,crackTarget=null;
 function makeMinecraftCrackTexture(stage,seedValue){
@@ -250,7 +302,7 @@ document.querySelector('#resourcePackFile').addEventListener('change',event=>ins
 function materialFor(type){if(mats[type])return mats[type];let hash=0;for(let i=0;i<type.length;i++)hash=(hash*31+type.charCodeAt(i))|0;const color=new THREE.Color().setHSL((Math.abs(hash)%360)/360,.28,.48);mats[type]=new THREE.MeshLambertMaterial({color});return mats[type];}
 let christmasGrassSide=null,christmasLeaves=null;
 function blockMaterial(type){
- if(type==='grass'&&christmasGrassSide)return [christmasGrassSide,christmasGrassSide,materialFor('grass'),materialFor('dirt'),christmasGrassSide,christmasGrassSide];
+ if(type==='grass')return [voxelGrassSide,voxelGrassSide,mats.grass,mats.dirt,voxelGrassSide,voxelGrassSide];
  if(type==='leaves'&&christmasLeaves)return christmasLeaves;
  return materialFor(type);
 }
