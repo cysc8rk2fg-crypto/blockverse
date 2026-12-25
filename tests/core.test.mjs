@@ -9,6 +9,7 @@ import {hash2D,surfaceBlock,treeAt,chunkHeightRange} from '../js/worldgen.js';
 import {createSaveSnapshot,parseSaveSnapshot,SAVE_VERSION} from '../js/save.js';
 import {getBlockDrops,collectDrops} from '../js/drops.js';
 import {buildChunkMesh,chunkMeshStats} from '../js/mesh-builder.js';
+import {ChunkIndex,ChunkBuildQueue} from '../js/chunk-index.js';
 
 test('block catalogue exposes 234 unique block ids',()=>{
  assert.equal(BLOCK_CATALOG.length,234);
@@ -198,4 +199,29 @@ test('chunk mesh rejects invalid bounds and block containers',()=>{
  const bounds={minX:1,minY:0,minZ:0,maxX:0,maxY:0,maxZ:0,key:(x,y,z)=>`${x},${y},${z}`};
  assert.throws(()=>buildChunkMesh(new Map(),bounds),RangeError);
  assert.throws(()=>buildChunkMesh([],bounds),TypeError);
+});
+
+test('chunk index stores blocks using local coordinates across negative chunks',()=>{
+ const index=new ChunkIndex(16);index.setBlock(-1,4,17,'stone');
+ assert.equal(index.getBlock(-1,4,17),'stone');assert.equal(index.getBlock(15,4,17),null);
+ assert.equal(index.chunks.size,1);
+});
+test('chunk index tracks dirty state and visibility changes',()=>{
+ const index=new ChunkIndex();const chunk=index.setBlock(0,2,0,'dirt');
+ assert.equal(chunk.dirty,true);index.markClean(0,0);assert.equal(chunk.dirty,false);
+ index.setVisible(0,0,true);assert.equal(chunk.visible,true);
+ index.setBlock(0,2,0,null);assert.equal(index.getBlock(0,2,0),null);assert.equal(chunk.dirty,true);
+});
+test('chunk index prunes chunks outside the requested radius',()=>{
+ const index=new ChunkIndex();index.ensure(0,0);index.ensure(64,0);index.ensure(-64,0);
+ const removed=index.prune(0,0,1);assert.equal(removed.length,2);assert.equal(index.chunks.size,1);
+});
+test('chunk build queue deduplicates jobs and prioritizes nearby work',()=>{
+ const queue=new ChunkBuildQueue();queue.enqueue(0,0,1);queue.enqueue(1,1,5);queue.enqueue(0,0,3);
+ assert.equal(queue.size,2);assert.equal(queue.take(1)[0].key,'0,0');
+ assert.equal(queue.take(1)[0].key,'0,0'); // chunk 1,1 world coords belong to chunk 0,0
+});
+test('chunk build queue validates limits and supports clearing',()=>{
+ const queue=new ChunkBuildQueue();queue.enqueue(16,0,2);assert.throws(()=>queue.take(-1),RangeError);
+ queue.clear();assert.equal(queue.size,0);
 });
