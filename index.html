@@ -85,6 +85,7 @@ import {Creature} from './js/entities.js';
 import {chunkCoordinate,withinRenderDistance} from './js/chunks.js';
 import {createSaveSnapshot,parseSaveSnapshot} from './js/save.js';
 import {getBlockDrops,collectDrops} from './js/drops.js';
+import {DAY_LENGTH,sampleDayNight} from './js/environment.js';
 // Блокировка выделения, копирования и жестов масштабирования.
 // Усиленная блокировка системного выделения и меню копирования в мобильном Safari.
 document.addEventListener('selectionchange',()=>{
