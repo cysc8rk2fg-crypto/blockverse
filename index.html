@@ -227,7 +227,6 @@ for(let i=0;i<7;i++)spawnCreature((i%4)*5-8,Math.floor(i/4)*7-5,false);
 for(let i=0;i<3;i++)spawnCreature(i*6-6,-10,true);
 const held={};let selected='grass',mode='creative',health=20,hunger=20;
 const inventory=new Inventory(36);
-for(const type of ['grass','dirt','stone','wood','leaves'])inventory.add(type,64);
 const items=['grass','dirt','stone','wood','leaves','sand','coal_ore','iron_ore','diamond_ore'];
 const icons={grass:'🟩',dirt:'🟫',stone:'⬜',wood:'🪵',leaves:'🌿',sand:'🟨',coal_ore:'⚫',iron_ore:'⛓️',diamond_ore:'💎'};
 const hotbar=document.querySelector('#hotbar');
