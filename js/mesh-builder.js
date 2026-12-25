@@ -66,7 +66,8 @@ export function buildGreedyChunkMesh(blocks,bounds){
    for(let du=0;du<width;du++)for(let dv=0;dv<height;dv++)remaining.delete((u0+du)+','+(v0+dv));
    const u1=u0+width,v1=v0+height,face=group.face;
    const low=face.point(group.plane,u0-.5,v0-.5),right=face.point(group.plane,u1-.5,v0-.5),high=face.point(group.plane,u1-.5,v1-.5),left=face.point(group.plane,u0-.5,v1-.5);
-   const corners=face.sign>0?[low,right,high,left]:[low,left,high,right];
+   const basisSign=face.axis===1?-1:1;
+   const corners=face.sign*basisSign>0?[low,right,high,left]:[low,left,high,right];
    const base=positions.length/3;
    for(const p of corners){positions.push(...p);normals.push(...face.normal);}
    indices.push(base,base+1,base+2,base,base+2,base+3);
