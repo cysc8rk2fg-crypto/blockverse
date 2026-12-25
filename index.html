@@ -68,6 +68,7 @@ canvas{display:block;width:100%;height:100%}
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {VoxelPhysics} from './js/physics.js';
 import {getBreakDuration} from './js/block-catalog.js';
+import {terrainColumn,caveAt,oreAt} from './js/worldgen.js';
 // Блокировка выделения, копирования и жестов масштабирования.
 // Усиленная блокировка системного выделения и меню копирования в мобильном Safari.
 document.addEventListener('selectionchange',()=>{
@@ -179,7 +180,7 @@ function showCracks(hit,progress){
 }
 const key=(x,y,z)=>`${x},${y},${z}`;
 function addBlock(x,y,z,type='grass'){const id=key(x,y,z);if(blocks.has(id)||removedBlocks.has(id))return;const m=new THREE.Mesh(blockGeo,mats[type]);m.position.set(x,y,z);m.userData={x,y,z,type};scene.add(m);blocks.set(id,m);objects.push(m)}
-function terrainHeight(x,z){return Math.floor(1+Math.sin(x*.13)*1.1+Math.cos(z*.12)*.9)}
+function terrainHeight(x,z){return terrainColumn(x,z).height}
 const generated=new Set();
 const removedBlocks=new Set();
 const placedBlocks=new Map();
@@ -187,10 +188,15 @@ const SAVE_KEY='blockverse_world_v1';
 function generate(cx,cz){
  for(let x=cx-12;x<=cx+12;x++)for(let z=cz-12;z<=cz+12;z++){
   const col=`${x},${z}`;if(generated.has(col))continue;generated.add(col);
-  const h=terrainHeight(x,z);
-  for(let y=-2;y<=h;y++)addBlock(x,y,z,y===h?'grass':y>h-3?'dirt':'stone');
-  // Trees are added only at selected columns.
-  if(Math.abs(x*17+z*11)%61===0){
+  const column=terrainColumn(x,z),h=column.height;
+  for(let y=-24;y<=h;y++){
+   if(caveAt(x,y,z))continue;
+   const ore=oreAt(x,y,z);
+   const type=ore||(y===h?(column.biome==='snow'?'snow':column.biome==='desert'?'sand':'grass'):y>h-3?'dirt':'stone');
+   addBlock(x,y,z,type);
+  }
+  // Procedural trees are placed in forest and savanna regions.
+  if((column.biome==='forest'||column.biome==='savanna')&&Math.abs(x*17+z*11)%61===0){
    for(let y=1;y<=4;y++)addBlock(x,h+y,z,'wood');
    for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=3;dy<=5;dy++)
     if(Math.abs(dx)+Math.abs(dz)+(dy===5?1:0)<=4)addBlock(x+dx,h+dy,z+dz,'leaves');
