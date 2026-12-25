@@ -255,6 +255,7 @@ for(let i=0;i<3;i++)spawnCreature(i*6-6,-10,true);
 const held={};let selected='grass',mode='creative',health=20,hunger=20,playerDamageCooldown=0;
 const inventory=new Inventory(36);
 const items=['grass','dirt','stone','wood','leaves','sand','coal_ore','iron_ore','diamond_ore'];
+function selectHotbar(index){const slot=document.querySelectorAll('.slot')[index];if(!slot)return false;selected=slot.dataset.type;document.querySelectorAll('.slot').forEach(x=>x.classList.toggle('active',x===slot));return true;}
 const icons={grass:'🟩',dirt:'🟫',stone:'⬜',wood:'🪵',leaves:'🌿',sand:'🟨',coal_ore:'⚫',iron_ore:'⛓️',diamond_ore:'💎'};
 const hotbar=document.querySelector('#hotbar');
 const inventoryPanel=document.querySelector('#inventoryPanel');
@@ -279,9 +280,9 @@ function renderInventory(){
   recipes.append(b);
  }
 }
-document.querySelector('#inventoryOpen').addEventListener('click',()=>{renderInventory();inventoryPanel.style.display='block';});
-document.querySelector('#closeInventory').addEventListener('click',()=>inventoryPanel.style.display='none');
-items.forEach((type,i)=>{const b=document.createElement('button');b.className='slot'+(i===0?' active':'');b.dataset.type=type;b.innerHTML=`${icons[type]||'⬛'}<small>${inventory.count(type)}</small>`;b.onclick=()=>{selected=type;document.querySelectorAll('.slot').forEach(x=>x.classList.remove('active'));b.classList.add('active')};hotbar.append(b)});
+document.querySelector('#inventoryOpen').addEventListener('click',()=>{renderInventory();inventoryPanel.style.display='block';stopAllMoves();stopBreaking();});
+document.querySelector('#closeInventory').addEventListener('click',()=>{inventoryPanel.style.display='none';});
+items.forEach((type,i)=>{const b=document.createElement('button');b.className='slot'+(i===0?' active':'');b.dataset.type=type;b.innerHTML=`${icons[type]||'⬛'}<small>${inventory.count(type)}</small>`;b.onclick=()=>selectHotbar(i);hotbar.append(b)});
 function refreshHotbar(){document.querySelectorAll('.slot').forEach(b=>{const type=b.dataset.type;b.querySelector('small').textContent=mode==='creative'?'∞':inventory.count(type);b.style.opacity=mode==='survival'&&inventory.count(type)===0?'.55':'1';});}
 const ray=new THREE.Raycaster();
 function targeted(){ray.setFromCamera(new THREE.Vector2(0,0),camera);return ray.intersectObjects(objects.filter(mesh=>mesh.visible),false)[0]}
@@ -341,7 +342,7 @@ function attackTarget(){
  if(dead){inventory.add(entry.creature.hostile?'rotten_flesh':'leather',1);renderInventory();}
 }
 bindGameAction('#attack',attackTarget);
-function eatFood(){if(mode!=='survival'||hunger>=20)return;if(inventory.remove('bread',1)){hunger=Math.min(20,hunger+6);refreshHotbar();renderInventory();}}
+function eatFood(){if(mode!=='survival'||hunger>=20)return;if(inventory.remove('bread',1)){hunger=Math.min(20,hunger+6);refreshHotbar();renderInventory();saveWorld(false);}}
 bindGameAction('#eat',eatFood);
 bindGameAction('#place',placeTarget);
 bindGameAction('#jump',()=>physics.jump(player));
@@ -383,9 +384,10 @@ window.addEventListener('keydown',e=>{
  const direction=keyboardMoves[e.code];
  if(direction){e.preventDefault();held[direction]=true;}
  if(e.code==='Space'){e.preventDefault();physics.jump(player);}
+ if(/^Digit[1-9]$/.test(e.code)){selectHotbar(Number(e.code.slice(5))-1);}
  if(e.code==='Escape'){
   if(inventoryPanel.style.display==='block')inventoryPanel.style.display='none';
-  else document.querySelector('#menu').style.display=document.querySelector('#menu').style.display==='flex'?'none':'flex';
+  else setPaused(document.querySelector('#menu').style.display!=='flex');
  }
 });
 window.addEventListener('keyup',e=>{const direction=keyboardMoves[e.code];if(direction){e.preventDefault();held[direction]=false;}});
@@ -405,7 +407,7 @@ canvas.addEventListener('pointermove',e=>{
  lastX=e.clientX;lastY=e.clientY;
 });
 ['pointerup','pointercancel'].forEach(ev=>canvas.addEventListener(ev,()=>look=false));
-document.querySelector('#mode').onclick=e=>{mode=mode==='creative'?'survival':'creative';e.target.textContent='РЕЖИМ: '+(mode==='creative'?'ТВОРЧЕСТВО':'ВЫЖИВАНИЕ');refreshHotbar();};
+document.querySelector('#mode').onclick=e=>{mode=mode==='creative'?'survival':'creative';e.target.textContent='РЕЖИМ: '+(mode==='creative'?'ТВОРЧЕСТВО':'ВЫЖИВАНИЕ');refreshHotbar();saveWorld(false);};
 function setPaused(paused){document.querySelector('#menu').style.display=paused?'flex':'none';stopAllMoves();stopBreaking();look=false;}
 document.querySelector('#pause').onclick=()=>setPaused(true);
 document.querySelector('#resume').onclick=()=>setPaused(false);
@@ -442,7 +444,7 @@ document.querySelector('#save').onclick=()=>{if(saveWorld())document.querySelect
 window.addEventListener('pagehide',()=>saveWorld(false));
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopAllMoves();stopBreaking();saveWorld(false);}});
 
-document.querySelector('#chat').onclick=()=>{renderInventory();inventoryPanel.style.display='block';};
+document.querySelector('#chat').onclick=()=>{renderInventory();inventoryPanel.style.display='block';stopAllMoves();stopBreaking();};
 function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,200));resize();
 let previous=performance.now();
@@ -471,7 +473,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-previous
  physics.updateVertical(player,dt);
  updateWorldChunks();
  camera.position.set(player.x,player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
- document.querySelector('#status').textContent=`Здоровье: ${health} · Голод: ${hunger}`;
+ document.querySelector('#status').textContent=mode==='survival'?`Выживание · Здоровье: ${health} · Голод: ${hunger}`:'Творчество · Здоровье: '+health;
  document.querySelector('#health').textContent='❤'.repeat(Math.max(0,Math.ceil(health/2)));
  document.querySelector('#food').textContent='🍗'.repeat(Math.max(0,Math.ceil(hunger/2)));
  document.querySelector('#armor').style.display='none';
