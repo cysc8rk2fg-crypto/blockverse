@@ -5,6 +5,8 @@ import {terrainColumn,caveAt,oreAt} from '../js/worldgen.js';
 import {Inventory,RECIPES} from '../js/inventory.js';
 import {Creature} from '../js/entities.js';
 import {chunkCoordinate,chunkKey,withinRenderDistance} from '../js/chunks.js';
+import {hash2D,surfaceBlock,treeAt,chunkHeightRange} from '../js/worldgen.js';
+import {createSaveSnapshot,parseSaveSnapshot,SAVE_VERSION} from '../js/save.js';
 
 test('block catalogue exposes 234 unique block ids',()=>{
  assert.equal(BLOCK_CATALOG.length,234);
@@ -81,4 +83,70 @@ test('passive creature returns toward its home after wandering away',()=>{
  const before=mob.x;
  mob.update(.1,{x:100,y:0,z:100});
  assert.ok(mob.x<before);
+});
+
+test('inventory reports used and free slots accurately',()=>{
+ const inv=new Inventory(3,10);assert.equal(inv.usedSlots,0);assert.equal(inv.freeSlots,3);
+ inv.add('wood',2);inv.add('stone',1);assert.equal(inv.usedSlots,2);assert.equal(inv.freeSlots,1);
+ inv.remove('wood',2);assert.equal(inv.usedSlots,1);
+});
+test('inventory rejects malformed item identifiers and counts',()=>{
+ const inv=new Inventory();
+ assert.equal(inv.add('',1),0);assert.equal(inv.add('wood',0),0);assert.equal(inv.add('wood',-1),0);
+ assert.equal(inv.remove('wood',1),false);assert.equal(inv.count('wood'),0);
+});
+test('inventory crafting frees consumed slots before checking output capacity',()=>{
+ const inv=new Inventory(2,64);inv.add('wood',1);inv.add('stone',64);
+ const recipe={input:{wood:1},output:{planks:4}};
+ assert.equal(inv.canCraft(recipe),true);assert.equal(inv.craft(recipe),true);
+ assert.equal(inv.count('wood'),0);assert.equal(inv.count('planks'),4);
+});
+test('inventory refuses malformed recipe definitions',()=>{
+ const inv=new Inventory();assert.equal(inv.canCraft(null),false);
+ assert.equal(inv.canCraft({input:{wood:-1},output:{planks:2}}),false);
+ assert.equal(inv.canCraft({input:{wood:1},output:{planks:0}}),false);
+});
+test('inventory restoration ignores duplicate and malformed entries',()=>{
+ const inv=new Inventory(4,16);
+ inv.restore([['wood',2],['wood',5],null,['stone',3,4],['sand',4]]);
+ assert.equal(inv.count('wood'),2);assert.equal(inv.count('stone'),0);assert.equal(inv.count('sand'),4);
+});
+test('world generation hash and surface mapping are stable',()=>{
+ assert.equal(hash2D(12,-5,9),hash2D(12,-5,9));
+ assert.equal(surfaceBlock('snow'),'snow');assert.equal(surfaceBlock('desert'),'sand');
+ assert.equal(surfaceBlock('forest'),'grass');assert.equal(surfaceBlock('unknown'),'grass');
+});
+test('tree placement is deterministic and limited to wooded biomes',()=>{
+ assert.equal(treeAt(10,20,'desert',4),false);
+ assert.equal(treeAt(10,20,'snow',4),false);
+ assert.equal(treeAt(10,20,'forest',4),treeAt(10,20,'forest',4));
+});
+test('chunk height range handles empty and invalid columns',()=>{
+ assert.equal(chunkHeightRange([]),null);
+ assert.deepEqual(chunkHeightRange([{height:4},{height:9},{height:-2}]),{min:-2,max:9});
+ assert.equal(chunkHeightRange([{height:NaN}]),null);
+});
+test('save snapshot validates player and clamps survival stats',()=>{
+ const snap=createSaveSnapshot({inventory:[['wood',4]],player:{x:1,y:2,z:3,yaw:0},mode:'survival',health:99,hunger:-2});
+ assert.equal(snap.version,SAVE_VERSION);assert.equal(snap.health,20);assert.equal(snap.hunger,0);
+ assert.equal(parseSaveSnapshot(JSON.stringify(snap)).player.z,3);
+});
+test('save parser rejects malformed json and invalid world positions',()=>{
+ assert.equal(parseSaveSnapshot('{broken'),null);
+ assert.equal(parseSaveSnapshot({version:2,player:{x:NaN,y:0,z:0,yaw:0},inventory:[]}),null);
+ assert.equal(parseSaveSnapshot({version:2,player:{x:0,y:0,z:0,yaw:0},inventory:new Array(37)}),null);
+});
+test('save parser sanitizes placed and removed block collections',()=>{
+ const snap=parseSaveSnapshot({version:2,player:{x:0,y:1,z:0,yaw:0},inventory:[],removed:['1,2,3',4],placed:[{x:1,y:2,z:3,type:'stone'},{x:NaN,y:0,z:0,type:'bad'}]});
+ assert.deepEqual(snap.removed,['1,2,3']);assert.equal(snap.placed.length,1);
+});
+test('hostile creature exposes chase and attack states',()=>{
+ const mob=new Creature({id:9,kind:'hostile',x:0,y:0,z:0,hostile:true,speed:2});
+ mob.update(.1,{x:5,y:0,z:0});assert.equal(mob.state,'chase');
+ mob.x=4.5;mob.update(.1,{x:5,y:0,z:0});assert.equal(mob.state,'attack');
+});
+test('creature healing only affects living creatures with positive values',()=>{
+ const mob=new Creature({id:2,kind:'test',x:0,y:0,z:0,health:5});
+ assert.equal(mob.heal(-1),false);assert.equal(mob.heal(2),true);assert.equal(mob.health,7);
+ mob.damage(99);assert.equal(mob.heal(1),false);
 });
