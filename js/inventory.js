@@ -12,13 +12,14 @@ export const RECIPES = Object.freeze([
  {id:'bread',name:'Хлеб',input:{wheat:3},output:{bread:1}}
 ]);
 export class Inventory {
- constructor(size=36){this.size=size;this.items=new Map();}
+ constructor(size=36,maxStack=64){this.size=size;this.maxStack=maxStack;this.items=new Map();}
  count(id){return this.items.get(id)||0;}
- add(id,count=1){if(!id||!Number.isInteger(count)||count<=0)return 0;this.items.set(id,this.count(id)+count);return count;}
+ canAdd(id,count=1){if(!id||!Number.isInteger(count)||count<=0)return false;const existing=this.count(id);if(existing+count<=this.maxStack)return true;return existing===0&&this.items.size<this.size&&count<=this.maxStack;}
+ add(id,count=1){if(!id||!Number.isInteger(count)||count<=0)return 0;const existing=this.count(id);if(existing===0&&this.items.size>=this.size)return 0;const accepted=Math.min(count,this.maxStack-existing);if(accepted<=0)return 0;this.items.set(id,existing+accepted);return accepted;}
  remove(id,count=1){const have=this.count(id);if(!Number.isInteger(count)||count<=0||have<count)return false;const left=have-count;if(left)this.items.set(id,left);else this.items.delete(id);return true;}
- canCraft(recipe){return Object.entries(recipe.input).every(([id,n])=>this.count(id)>=n);}
+ canCraft(recipe){if(!Object.entries(recipe.input).every(([id,n])=>this.count(id)>=n))return false;return Object.entries(recipe.output).every(([id,n])=>this.canAdd(id,n));}
  craft(recipe){if(!this.canCraft(recipe))return false;for(const [id,n] of Object.entries(recipe.input))this.remove(id,n);for(const [id,n] of Object.entries(recipe.output))this.add(id,n);return true;}
  serialize(){return [...this.items.entries()];}
- restore(entries){this.items.clear();for(const [id,n] of entries||[])if(typeof id==='string'&&Number.isInteger(n)&&n>0)this.items.set(id,n);}
+ restore(entries){this.items.clear();for(const [id,n] of entries||[])if(typeof id==='string'&&Number.isInteger(n)&&n>0&&this.items.size<this.size)this.items.set(id,Math.min(n,this.maxStack));}
 }
 export const ITEM_LABELS=Object.freeze({grass:'Трава',dirt:'Земля',stone:'Камень',wood:'Древесина',leaves:'Листва',planks:'Доски',stick:'Палка',coal:'Уголь',cobblestone:'Булыжник',torch:'Факел',furnace:'Печь',chest:'Сундук',crafting_table:'Верстак',wooden_pickaxe:'Деревянная кирка',stone_pickaxe:'Каменная кирка',wooden_sword:'Деревянный меч',wheat:'Пшеница',bread:'Хлеб',sand:'Песок',iron_ore:'Железная руда',gold_ore:'Золотая руда',diamond_ore:'Алмазная руда'});
