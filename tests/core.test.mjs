@@ -4,6 +4,7 @@ import {BLOCK_CATALOG,getBlockDefinition,getBreakDuration} from '../js/block-cat
 import {terrainColumn,caveAt,oreAt} from '../js/worldgen.js';
 import {Inventory,RECIPES} from '../js/inventory.js';
 import {Creature} from '../js/entities.js';
+import {chunkCoordinate,chunkKey,withinRenderDistance} from '../js/chunks.js';
 
 test('block catalogue exposes 234 unique block ids',()=>{
  assert.equal(BLOCK_CATALOG.length,234);
@@ -41,4 +42,18 @@ test('inventory enforces stack and slot capacity without consuming failed recipe
  assert.equal(inv.craft(recipe),false);
  assert.equal(inv.count('wood'),4);
  assert.equal(inv.count('planks'),0);
+});
+
+test('chunk coordinates use stable 16-block boundaries including negatives',()=>{
+ assert.equal(chunkCoordinate(0),0);
+ assert.equal(chunkCoordinate(15.99),0);
+ assert.equal(chunkCoordinate(16),1);
+ assert.equal(chunkCoordinate(-0.1),-1);
+ assert.equal(chunkCoordinate(-16),-1);
+ assert.equal(chunkKey(-1,16),'-1,1');
+});
+test('render distance uses a circular radius and rejects invalid values',()=>{
+ assert.equal(withinRenderDistance(3,4,0,0,5),true);
+ assert.equal(withinRenderDistance(4,4,0,0,5),false);
+ assert.equal(withinRenderDistance(0,0,0,0,-1),false);
 });
