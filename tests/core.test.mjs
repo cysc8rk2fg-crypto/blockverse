@@ -13,9 +13,9 @@ import {ChunkIndex,ChunkBuildQueue} from '../js/chunk-index.js';
 import {DAY_LENGTH,sampleDayNight,weatherForDay,advanceWeather} from '../js/environment.js';
 import {SpatialHash3D} from '../js/spatial-hash.js';
 import {InputState} from '../js/input-state.js';
-import {validateSettings,serializeSettings,parseSettings} from '../js/settings.js';
+import {DEFAULT_SETTINGS,validateSettings,serializeSettings,parseSettings} from '../js/settings.js';
 import {AudioBus} from '../js/audio-bus.js';
-import {DurabilityState} from '../js/durability.js';
+import {TOOL_DURABILITY,DurabilityState} from '../js/durability.js';
 import {recipesForStation,validateRecipeBook,recipeAvailable} from '../js/crafting.js';
 
 test('block catalogue exposes 234 unique block ids',()=>{
