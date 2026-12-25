@@ -296,7 +296,7 @@ function updateBreaking(now){
  breakButton.textContent='ЛОМАТЬ '+Math.floor(progress*100)+'%';
  if(progress>=1){clearCrackOverlay();inventory.add(mesh.userData.type==='stone'?'cobblestone':mesh.userData.type,1);refreshHotbar();removeBlock(mesh);breakKey='';breakMesh=null;breakStarted=now;breakButton.textContent='УДАР';}
 }
-function placeTarget(){const h=targeted();if(!h||h.distance>7)return;if(mode==='survival'&&!inventory.remove(selected,1))return;const p=h.object.position.clone().add(h.face.normal);const x=Math.round(p.x),y=Math.round(p.y),z=Math.round(p.z);if(Math.abs(x-player.x)<1&&Math.abs(z-player.z)<1&&Math.abs(y-player.y)<2)return;const id=key(x,y,z);if(blocks.has(id))return;addBlock(x,y,z,selected);removedBlocks.delete(id);placedBlocks.set(id,{x,y,z,type:selected});refreshHotbar()}
+function placeTarget(){const h=targeted();if(!h||h.distance>7)return;const p=h.object.position.clone().add(h.face.normal);const x=Math.round(p.x),y=Math.round(p.y),z=Math.round(p.z);if(Math.abs(x-player.x)<1&&Math.abs(z-player.z)<1&&Math.abs(y-player.y)<2)return;const id=key(x,y,z);if(blocks.has(id))return;if(mode==='survival'&&!inventory.remove(selected,1))return;addBlock(x,y,z,selected);removedBlocks.delete(id);placedBlocks.set(id,{x,y,z,type:selected});refreshHotbar()}
 function bindGameAction(id,action){
  const button=document.querySelector(id);
  button.addEventListener('pointerdown',e=>{e.preventDefault();action()},{passive:false});
@@ -378,7 +378,7 @@ canvas.addEventListener('pointermove',e=>{
  lastX=e.clientX;lastY=e.clientY;
 });
 ['pointerup','pointercancel'].forEach(ev=>canvas.addEventListener(ev,()=>look=false));
-document.querySelector('#mode').onclick=e=>{mode=mode==='creative'?'survival':'creative';e.target.textContent='РЕЖИМ: '+(mode==='creative'?'ТВОРЧЕСТВО':'ВЫЖИВАНИЕ')};
+document.querySelector('#mode').onclick=e=>{mode=mode==='creative'?'survival':'creative';e.target.textContent='РЕЖИМ: '+(mode==='creative'?'ТВОРЧЕСТВО':'ВЫЖИВАНИЕ');refreshHotbar();};
 document.querySelector('#pause').onclick=()=>document.querySelector('#menu').style.display='flex';
 document.querySelector('#resume').onclick=()=>document.querySelector('#menu').style.display='none';
 function saveWorld(showMessage=true){
@@ -408,6 +408,7 @@ function loadWorld(){
  }catch(error){console.warn('BLOCKVERSE save could not be loaded',error);}
 }
 loadWorld();
+refreshHotbar();
 document.querySelector('#save').onclick=()=>{if(saveWorld())document.querySelector('#menu').style.display='none';};
 window.addEventListener('pagehide',()=>saveWorld(false));
 
