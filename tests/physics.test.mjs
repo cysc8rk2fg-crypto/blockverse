@@ -31,3 +31,19 @@ test('falling player lands on terrain without passing through it',()=>{
   assert.equal(player.vy,0);
   assert.equal(player.grounded,true);
 });
+
+test('player cannot place a block inside their collision body',()=>{
+  const blocks=new Map();
+  const physics=new VoxelPhysics({blocks,key,terrainHeight:()=>0});
+  const player={x:0,y:2.3,z:0,vy:0,grounded:true};
+  assert.equal(physics.collides(0,player.y,0),false);
+  blocks.set(key(0,1,0),{});
+  assert.equal(physics.collides(0,player.y,0),true);
+});
+test('large frame deltas are not required for safe vertical integration',()=>{
+  const physics=new VoxelPhysics({blocks:new Map(),key,terrainHeight:()=>0});
+  const player={x:0,y:4,z:0,vy:0,grounded:false};
+  for(let i=0;i<20;i++)physics.updateVertical(player,.04);
+  assert.ok(player.y>=2.3);
+  assert.equal(player.grounded,true);
+});
