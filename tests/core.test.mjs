@@ -8,6 +8,7 @@ import {chunkCoordinate,chunkKey,withinRenderDistance} from '../js/chunks.js';
 import {hash2D,surfaceBlock,treeAt,chunkHeightRange} from '../js/worldgen.js';
 import {createSaveSnapshot,parseSaveSnapshot,SAVE_VERSION} from '../js/save.js';
 import {getBlockDrops,collectDrops} from '../js/drops.js';
+import {buildChunkMesh,chunkMeshStats} from '../js/mesh-builder.js';
 
 test('block catalogue exposes 234 unique block ids',()=>{
  assert.equal(BLOCK_CATALOG.length,234);
@@ -174,4 +175,27 @@ test('drop collection merges resources into existing stacks',()=>{
 test('drop collection rejects malformed drop data without mutation',()=>{
  const inv=new Inventory();assert.equal(collectDrops(inv,[{id:'wood',count:1},{id:'stone',count:-1}]),false);
  assert.equal(inv.usedSlots,0);
+});
+
+test('chunk mesh emits six visible faces for one isolated voxel',()=>{
+ const blocks=new Map([['0,0,0','stone']]);
+ const mesh=buildChunkMesh(blocks,{minX:0,minY:0,minZ:0,maxX:0,maxY:0,maxZ:0,key:(x,y,z)=>`${x},${y},${z}`});
+ assert.equal(mesh.faceCount,6);assert.equal(mesh.vertexCount,24);assert.equal(mesh.indices.length,36);
+ assert.equal(chunkMeshStats(mesh).triangles,12);
+});
+test('chunk mesh removes the two internal faces between adjacent voxels',()=>{
+ const blocks=new Map([['0,0,0','stone'],['1,0,0','dirt']]);
+ const mesh=buildChunkMesh(blocks,{minX:0,minY:0,minZ:0,maxX:1,maxY:0,maxZ:0,key:(x,y,z)=>`${x},${y},${z}`});
+ assert.equal(mesh.faceCount,10);assert.equal(mesh.vertexCount,40);assert.deepEqual(new Set(mesh.blockTypes),new Set(['stone','dirt']));
+});
+test('chunk mesh accepts live mesh records and ignores empty bounds',()=>{
+ const blocks=new Map([['0,0,0',{userData:{type:'grass'}}]]);
+ const mesh=buildChunkMesh(blocks,{minX:0,minY:0,minZ:0,maxX:0,maxY:0,maxZ:0,key:(x,y,z)=>`${x},${y},${z}`});
+ assert.equal(mesh.blockTypes[0],'grass');
+ assert.equal(buildChunkMesh(new Map(),{minX:0,minY:0,minZ:0,maxX:0,maxY:0,maxZ:0,key:(x,y,z)=>`${x},${y},${z}`}).faceCount,0);
+});
+test('chunk mesh rejects invalid bounds and block containers',()=>{
+ const bounds={minX:1,minY:0,minZ:0,maxX:0,maxY:0,maxZ:0,key:(x,y,z)=>`${x},${y},${z}`};
+ assert.throws(()=>buildChunkMesh(new Map(),bounds),RangeError);
+ assert.throws(()=>buildChunkMesh([],bounds),TypeError);
 });
