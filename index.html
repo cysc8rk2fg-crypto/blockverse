@@ -157,15 +157,23 @@ function bindGameAction(id,action){
 }
 bindGameAction('#place',placeTarget);
 bindGameAction('#jump',()=>physics.jump(player));
-document.querySelectorAll('[data-move]').forEach(b=>{
- const k=b.dataset.move;
- b.addEventListener('pointerdown',e=>{e.preventDefault();held[k]=true;try{b.setPointerCapture(e.pointerId)}catch(_){}},{passive:false});
- const stop=e=>{held[k]=false;};
- ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,stop));
+document.querySelectorAll('[data-move]').forEach(button=>{
+ const direction=button.dataset.move;
+ const startMove=e=>{if(e)e.preventDefault();held[direction]=true;button.classList.add('pressed');};
+ const stopMove=e=>{if(e)e.preventDefault();held[direction]=false;button.classList.remove('pressed');};
+ // Pointer Events for modern browsers.
+ button.addEventListener('pointerdown',startMove,{passive:false});
+ button.addEventListener('pointerup',stopMove,{passive:false});
+ button.addEventListener('pointercancel',stopMove,{passive:false});
+ button.addEventListener('lostpointercapture',stopMove,{passive:false});
+ // Touch fallback for iOS Safari / embedded browsers.
+ button.addEventListener('touchstart',startMove,{passive:false});
+ button.addEventListener('touchend',stopMove,{passive:false});
+ button.addEventListener('touchcancel',stopMove,{passive:false});
 });
-window.addEventListener('pointerup',()=>{for(const k of Object.keys(held))held[k]=false});
-window.addEventListener('pointercancel',()=>{for(const k of Object.keys(held))held[k]=false});
-window.addEventListener('blur',()=>{for(const k of Object.keys(held))held[k]=false});
+window.addEventListener('pointerup',()=>{for(const k of Object.keys(held))held[k]=false;});
+window.addEventListener('touchend',()=>{for(const k of Object.keys(held))held[k]=false;},{passive:true});
+window.addEventListener('blur',()=>{for(const k of Object.keys(held))held[k]=false;});
 let look=false,lastX=0,lastY=0;
 canvas.addEventListener('pointerdown',e=>{look=true;lastX=e.clientX;lastY=e.clientY});
 canvas.addEventListener('pointermove',e=>{
