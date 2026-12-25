@@ -177,6 +177,16 @@ document.querySelectorAll('#dpad [data-move]').forEach(button=>{
  button.addEventListener('touchstart',press,{passive:false});
  button.addEventListener('touchend',release,{passive:false});
  button.addEventListener('touchcancel',release,{passive:false});
+ button.addEventListener('click',e=>{
+  e.preventDefault();
+  const amount=0.65;
+  const forward={x:-Math.sin(player.yaw),z:-Math.cos(player.yaw)};
+  const right={x:Math.cos(player.yaw),z:-Math.sin(player.yaw)};
+  const v=direction==='forward'?forward:direction==='back'?{x:-forward.x,z:-forward.z}:direction==='left'?{x:-right.x,z:-right.z}:right;
+  player.x+=v.x*amount;player.z+=v.z*amount;
+  const floor=terrainHeight(Math.round(player.x),Math.round(player.z))+2.3;
+  if(player.y<floor){player.y=floor;player.vy=0;player.grounded=true;}
+ },{passive:false});
 });
 window.addEventListener('blur',()=>{for(const b of document.querySelectorAll('#dpad [data-move]')){held[b.dataset.move]=false;b.classList.remove('pressed')}});
 let look=false,lastX=0,lastY=0;
@@ -234,7 +244,12 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-previous
  if(held.forward){dx+=forward.x;dz+=forward.z}if(held.back){dx-=forward.x;dz-=forward.z}if(held.left){dx-=right.x;dz-=right.z}if(held.right){dx+=right.x;dz+=right.z}
  const len=Math.hypot(dx,dz)||1;
  const stepX=dx/len*5*dt,stepZ=dz/len*5*dt;
- physics.move(player,stepX,stepZ);
+ // Temporary reliable locomotion path: keep movement independent from
+ // the collision solver while its terrain edge cases are being corrected.
+ player.x += stepX;
+ player.z += stepZ;
+ const walkFloor = terrainHeight(Math.round(player.x),Math.round(player.z)) + 2.3;
+ if (player.y < walkFloor) { player.y = walkFloor; player.vy = 0; player.grounded = true; }
  physics.updateVertical(player,dt);
  generate(Math.round(player.x/10)*10,Math.round(player.z/10)*10);
  camera.position.set(player.x,player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
