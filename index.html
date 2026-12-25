@@ -111,7 +111,7 @@ function showCracks(hit,progress){
  if(tangent.length()<.1)tangent.crossVectors(normal,new THREE.Vector3(1,0,0));
  tangent.normalize();
  const bitangent=new THREE.Vector3().crossVectors(normal,tangent).normalize();
- const origin=hit.point.clone().addScaledVector(normal,.009);
+ const origin=mesh.position.clone().addScaledVector(normal,.506);
  let seed=(mesh.userData.x*73856093)^(mesh.userData.y*19349663)^(mesh.userData.z*83492791);
  seed=Math.abs(seed)||9176;
  const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
