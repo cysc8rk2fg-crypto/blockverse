@@ -67,7 +67,7 @@ canvas{display:block;width:100%;height:100%}
  <button id="down" data-move="back" style="grid-column:2;grid-row:2">▼</button>
  <button id="right" data-move="right" style="grid-column:3;grid-row:2">▶</button>
 </div>
-<div id="actions"><button id="break">ЛОМАТЬ</button><button id="attack">АТАКА</button><button id="place">ПОСТАВИТЬ</button><button id="jump">ПРЫЖОК</button></div>
+<div id="actions"><button id="break">ЛОМАТЬ</button><button id="attack">АТАКА</button><button id="eat">ЕСТЬ</button><button id="place">ПОСТАВИТЬ</button><button id="jump">ПРЫЖОК</button></div>
 <div id="hotbar"></div>
 <div id="inventoryPanel"><h2>Инвентарь и создание</h2><div id="inventoryItems"></div><h3>Рецепты</h3><div id="recipeList"></div><button id="closeInventory">Закрыть</button></div>
 <div id="menu"><div><h2>BLOCKVERSE</h2><button id="resume">Продолжить</button><button id="save">Сохранить</button></div></div>
@@ -313,6 +313,8 @@ function attackTarget(){
  if(dead){inventory.add(entry.creature.hostile?'rotten_flesh':'leather',1);renderInventory();}
 }
 bindGameAction('#attack',attackTarget);
+function eatFood(){if(mode!=='survival'||hunger>=20)return;if(inventory.remove('bread',1)){hunger=Math.min(20,hunger+6);refreshHotbar();renderInventory();}}
+bindGameAction('#eat',eatFood);
 bindGameAction('#place',placeTarget);
 bindGameAction('#jump',()=>physics.jump(player));
 // Direct movement controller: movement is applied from the input handler,
