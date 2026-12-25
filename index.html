@@ -100,7 +100,7 @@ function generate(cx,cz){
  }
 }
 generate(0,0);
-const player={x:0,y:terrainHeight(0,5)+2.3,z:5,yaw:0,pitch:0,vy:0};
+const player={x:0,y:terrainHeight(0,5)+2.3,z:5,yaw:0,pitch:0,vy:0,grounded:true};
 const physics=new VoxelPhysics({blocks,key,terrainHeight});
 const held={};let selected='grass',mode='creative',health=20,hunger=20;
 const items=['grass','dirt','stone','wood','leaves','grass','dirt','stone','wood'];
@@ -150,7 +150,7 @@ function bindGameAction(id,action){
  button.addEventListener('click',e=>e.preventDefault());
 }
 bindGameAction('#place',placeTarget);
-bindGameAction('#jump',()=>{if(player.y<=terrainHeight(Math.round(player.x),Math.round(player.z))+2.15)player.vy=7;});
+bindGameAction('#jump',()=>physics.jump(player));
 document.querySelectorAll('[data-move]').forEach(b=>{const k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();held[k]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>held[k]=false))});
 let look=false,lastX=0,lastY=0;
 canvas.addEventListener('pointerdown',e=>{look=true;lastX=e.clientX;lastY=e.clientY});
