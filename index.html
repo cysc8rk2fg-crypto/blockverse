@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BLOCKVERSE — 0.4</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>BLOCKVERSE — 0.6</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;position:fixed;inset:0;background:#85c7ed;font-family:system-ui,-apple-system,Arial;color:#fff;overscroll-behavior:none;touch-action:none}
-#gameRoot{position:fixed;inset:0;width:100vw;height:100dvh;overflow:hidden;touch-action:none;overscroll-behavior:none}
+:root{color-scheme:dark;overscroll-behavior:none}*{box-sizing:border-box;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;min-height:100%;overflow:hidden!important;position:fixed;inset:0;background:#85c7ed;font-family:system-ui,-apple-system,Arial;color:#fff;overscroll-behavior:none;touch-action:none; -webkit-text-size-adjust:100%;}
+#gameRoot{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;overflow:hidden;touch-action:none;overscroll-behavior:none;transform:none;transform-origin:top left}
 canvas{display:block;width:100%;height:100%;touch-action:none}
-@media (orientation:portrait){
+@media screen and (orientation:portrait){
  #gameRoot{width:100dvh;height:100vw;left:100vw;top:0;right:auto;bottom:auto;transform:rotate(90deg);transform-origin:top left}
 }
 .panel{background:#111b26d9;border:1px solid #ffffff35;border-radius:12px;padding:9px 12px;backdrop-filter:blur(8px);box-shadow:0 4px 18px #0002}
@@ -36,13 +36,67 @@ button{font:inherit;cursor:pointer}.menuBtn{width:100%;padding:11px;margin-top:8
 #status{position:fixed;left:10px;top:90px;background:#111b26d9;border-radius:9px;padding:7px 10px;font-size:11px;pointer-events:none}
 @media(max-width:700px){#craftBtn{top:68px;right:10px}#craftPanel{top:108px}#status{top:58px}}
 @media(max-width:700px){#mobile{display:flex}#help{display:none}#bar{bottom:8px}.slot{width:39px;height:42px;font-size:17px}#stats{font-size:10px}}
+
+/* Mobile Bedrock-style HUD */
+#top{z-index:4;top:8px;left:10px;right:10px;align-items:flex-start}
+#brand{font-size:14px}
+#stats{font-size:10px}
+#status{display:none}
+#mode{z-index:6;top:8px;right:10px;font-size:10px;padding:7px 9px}
+#craftBtn{z-index:6;top:42px;right:10px;font-size:10px;padding:7px 9px}
+#craftPanel{z-index:9}
+#mobile{z-index:7;display:flex;bottom:72px;left:12px;right:12px;align-items:flex-end}
+.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px);gap:3px}
+.pad .ctrl{width:48px;height:48px;border-radius:12px;font-size:20px;background:#182633df;border:2px solid #aeb9c4;color:#fff;box-shadow:0 2px 5px #0005}
+.pad [data-key="w"]{grid-column:2;grid-row:1}
+.pad [data-key="a"]{grid-column:1;grid-row:2}
+.pad [data-key="s"]{grid-column:2;grid-row:2}
+.pad [data-key="d"]{grid-column:3;grid-row:2}
+#acts{display:grid;grid-template-columns:repeat(2,58px);grid-template-rows:repeat(2,58px);gap:8px;align-items:center;justify-items:center}
+#acts button{width:58px;height:58px;border-radius:50%;border:2px solid #aeb9c4;background:#182633e8;color:#fff;font-size:9px;font-weight:800;line-height:1.1;box-shadow:0 2px 6px #0005}
+#jump{grid-column:2;grid-row:1}
+#break{grid-column:1;grid-row:2}
+#place{grid-column:2;grid-row:2}
+#bar{z-index:7;bottom:8px;left:50%;transform:translateX(-50%);gap:3px}
+.slot{width:39px;height:42px;border-radius:5px;border:2px solid #aeb9c4;background:#182633e8;font-size:16px}
+.slot.active{border-color:#ffe36e;box-shadow:0 0 0 2px #ffe36e88}
+#cross{z-index:3;font-size:24px}
+#toast{z-index:20;top:48px}
+#survivalHud{position:fixed;z-index:8;left:50%;transform:translateX(-50%);bottom:57px;display:none;align-items:center;gap:14px;padding:3px 8px;border-radius:8px;background:#111b26a8;pointer-events:none}
+#survivalHud .meter{display:flex;gap:2px;white-space:nowrap;font-size:15px;line-height:1}
+#survivalHud .heart{color:#f04444;text-shadow:0 1px 2px #000;font-size:16px}
+#survivalHud .food{color:#d99a4a;text-shadow:0 1px 2px #000;font-size:16px}
+#quickBtns{position:fixed;z-index:8;right:10px;top:8px;display:flex;gap:5px}
+#pauseBtn,#inventoryBtn{border:1px solid #ffffff80;border-radius:8px;background:#182633e8;color:#fff;padding:6px 9px;font-size:10px;font-weight:700}
+#mode{right:10px;top:42px}
+#craftBtn{right:10px;top:76px}
+@media screen and (orientation:portrait){
+ #top{top:8px;left:10px;right:10px}
+ #mobile{bottom:68px;left:12px;right:12px}
+ #bar{bottom:7px}
+ #survivalHud{bottom:54px}
+ #mode{top:42px;right:10px}
+ #craftBtn{top:76px;right:10px}
+ #quickBtns{top:8px;right:10px}
+}
+@media (max-height:430px){
+ #mobile{bottom:55px}
+ .pad{grid-template-columns:repeat(3,42px);grid-template-rows:repeat(3,42px)}
+ .pad .ctrl{width:42px;height:42px}
+ #acts{grid-template-columns:repeat(2,50px);grid-template-rows:repeat(2,50px)}
+ #acts button{width:50px;height:50px}
+ .slot{width:34px;height:36px}
+ #bar{bottom:5px}
+ #survivalHud{bottom:44px}
+}
+
 </style>
 </head>
 <body>
 <div id="gameRoot">
 <canvas id="view"></canvas>
 <div id="top">
- <div class="panel"><div id="brand">BLOCKVERSE <small>0.4 · OFFLINE</small></div><div id="stats">Мир: Новый · X: 0 Z: 0</div></div>
+ <div class="panel"><div id="brand">BLOCKVERSE <small>0.6 · OFFLINE</small></div><div id="stats">Мир: Новый · X: 0 Z: 0</div></div>
  <div class="panel" id="help"><b>Управление</b><br>WASD — движение · мышь — обзор · Space — прыжок<br>ЛКМ — сломать блок · ПКМ — поставить · 1–6 — выбрать блок<br>Esc — меню · клик по экрану захватывает мышь</div>
 </div>
 <button id="mode">РЕЖИМ: ТВОРЧЕСТВО</button>
@@ -50,9 +104,25 @@ button{font:inherit;cursor:pointer}.menuBtn{width:100%;padding:11px;margin-top:8
 <div id="craftPanel"><b>Верстак · создание предметов</b><div id="recipes"></div></div>
 <div id="status">Здоровье: 100 · Голод: 100</div>
 <div id="cross">+</div><div id="toast"></div>
+<div id="quickBtns">
+ <button id="pauseBtn" aria-label="Пауза">Ⅱ</button>
+ <button id="inventoryBtn">ИНВЕНТАРЬ</button>
+</div>
+<div id="survivalHud">
+ <div class="meter" id="hearts"></div>
+ <div class="meter" id="food"></div>
+</div>
 <div id="mobile">
- <div class="pad"><span></span><button class="ctrl" data-key="w">▲</button><span></span><button class="ctrl" data-key="a">◀</button><button class="ctrl" data-key="s">▼</button><button class="ctrl" data-key="d">▶</button></div>
- <div id="acts"><button id="jump">ПРЫЖОК</button><button id="break">СЛОМАТЬ</button><button id="place">СТАВИТЬ</button></div>
+ <div class="pad">
+  <span></span><button class="ctrl" data-key="w" aria-label="Вперёд">▲</button><span></span>
+  <button class="ctrl" data-key="a" aria-label="Влево">◀</button><button class="ctrl" data-key="s" aria-label="Назад">▼</button><button class="ctrl" data-key="d" aria-label="Вправо">▶</button>
+  <span></span><span></span><span></span>
+ </div>
+ <div id="acts">
+  <button id="jump" aria-label="Прыжок">ПРЫЖОК</button>
+  <button id="break" aria-label="Сломать блок">ЛОМАТЬ</button>
+  <button id="place" aria-label="Поставить блок">СТАВИТЬ</button>
+ </div>
 </div>
 <div id="bar"></div>
 <div id="menu"><div class="box"><h2>BLOCKVERSE</h2><p>Локальный мир сохраняется на этом устройстве. Сервер и сетевое подключение не используются.</p>
@@ -64,7 +134,7 @@ button{font:inherit;cursor:pointer}.menuBtn{width:100%;padding:11px;margin-top:8
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=s=>document.querySelector(s), canvas=$('#view');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerHeight>innerWidth?innerHeight:innerWidth,innerHeight>innerWidth?innerWidth:innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerHeight>innerWidth?innerHeight:innerWidth,innerHeight>innerWidth?innerWidth:innerHeight,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x86c8ed);scene.fog=new THREE.Fog(0x86c8ed,34,105);
 const camera=new THREE.PerspectiveCamera(72,(innerHeight>innerWidth?innerHeight/innerWidth:innerWidth/innerHeight),.1,180);
 scene.add(new THREE.HemisphereLight(0xdaf1ff,0x59613a,1.9));
@@ -104,10 +174,10 @@ cave(-9,8);cave(13,11);
 const player={pos:new THREE.Vector3(0,height(0,7)+2.2,7),vel:new THREE.Vector3(),yaw:0,pitch:0,ground:false};
 const keys={};let selected='grass',inventory={grass:64,dirt:64,stone:64,wood:32,leaves:32,sand:32,ore:0,plank:0};
 let health=100,hunger=100,elapsed=0;
-const bar=$('#bar'), order=['grass','dirt','stone','wood','leaves','sand'];
-order.forEach((t,i)=>{const el=document.createElement('button');el.className='slot'+(i===0?' active':'');el.innerHTML=`${emojis[t]}<small>${inventory[t]}</small>`;el.onclick=()=>choose(t);bar.append(el)});
-function choose(t){selected=t;[...bar.children].forEach((el,i)=>el.classList.toggle('active',order[i]===t));toast('Выбран блок: '+names[t])}
-function refreshBar(){[...bar.children].forEach((el,i)=>el.innerHTML=`${emojis[order[i]]}<small>${inventory[order[i]]}</small>`)}
+const bar=$('#bar'), order=['grass','dirt','stone','wood','leaves','sand','ore','plank','grass'];
+order.forEach((t,i)=>{const el=document.createElement('button');el.className='slot'+(i===0?' active':'');el.innerHTML=`${emojis[t]}<small>${i===8?'⋯':inventory[t]}</small>`;el.onclick=()=>{if(i===8){$('#craftPanel').style.display=$('#craftPanel').style.display==='block'?'none':'block';return}choose(t)};bar.append(el)});
+function choose(t){selected=t;[...bar.children].forEach((el,i)=>el.classList.toggle('active',order[i]===t && i!==8));toast('Выбран блок: '+names[t])}
+function refreshBar(){[...bar.children].forEach((el,i)=>el.innerHTML=`${emojis[order[i]]}<small>${i===8?'⋯':inventory[order[i]]}</small>`)}
 const recipes=[
  {name:'Доски ×4',cost:{wood:1},out:{plank:4}},
  {name:'Каменный блок ×2',cost:{stone:2},out:{stone:2}},
@@ -134,6 +204,16 @@ window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if('123456'
 window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 function jump(){if(player.ground){player.vel.y=7;player.ground=false}}
 $('#jump').onclick=jump;$('#break').onclick=breakBlock;$('#place').onclick=placeBlock;
+$('#pauseBtn').onclick=openMenu;
+$('#inventoryBtn').onclick=()=>{$('#craftPanel').style.display=$('#craftPanel').style.display==='block'?'none':'block'};
+function drawSurvivalHud(){
+ const hearts=$('#hearts'),food=$('#food');
+ hearts.innerHTML='';food.innerHTML='';
+ for(let i=0;i<10;i++){const h=document.createElement('span');h.className='heart';h.textContent=(health/10>i)?'♥':'♡';hearts.append(h)}
+ for(let i=0;i<10;i++){const f=document.createElement('span');f.className='food';f.textContent=(hunger/10>i)?'●':'○';food.append(f)}
+ $('#survivalHud').style.display=mode==='survival'?'flex':'none';
+}
+drawSurvivalHud();
 document.querySelectorAll('[data-key]').forEach(b=>{let keyName=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[keyName]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[keyName]=false))});
 function openMenu(){$('#menu').style.display='flex';if(document.pointerLockElement)document.exitPointerLock()}
 function closeMenu(){$('#menu').style.display='none'}
@@ -145,14 +225,18 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/10
  player.pos.add(v);player.vel.y-=18*dt;player.pos.y+=player.vel.y*dt;const floor=height(Math.round(player.pos.x),Math.round(player.pos.z))+1.85;if(player.pos.y<floor){player.pos.y=floor;player.vel.y=0;player.ground=true}
  elapsed+=dt;if(mode==='survival'&&elapsed>18){hunger=Math.max(0,hunger-.5);elapsed=0;if(hunger===0)health=Math.max(0,health-1)}
  creatures.forEach((c,i)=>{c.phase+=dt*.35;c.g.position.x=c.x+Math.sin(c.phase)*.7;c.g.position.z=c.z+Math.cos(c.phase)*.7});
- $('#status').textContent=`Здоровье: ${health} · Голод: ${Math.round(hunger)} · Животные: ${creatures.length}`;
+ $('#status').textContent=`Здоровье: ${health} · Голод: ${Math.round(hunger)}`;drawSurvivalHud();
  camera.position.copy(player.pos);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
  generate(Math.round(player.pos.x/8)*8,Math.round(player.pos.z/8)*8);
  $('#stats').textContent=`${worldName} · X: ${Math.floor(player.pos.x)} Z: ${Math.floor(player.pos.z)} · ${mode==='creative'?'Творчество':'Выживание'}`;
  if(dirty&&now-lastSave>15000){saveWorld();lastSave=now}
  renderer.render(scene,camera)}
 requestAnimationFrame(frame);
-function resizeGame(){const w=innerHeight>innerWidth?innerHeight:innerWidth,h=innerHeight>innerWidth?innerWidth:innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
+function resizeGame(){
+ const portrait=innerHeight>innerWidth;
+ const w=portrait?innerHeight:innerWidth, h=portrait?innerWidth:innerHeight;
+ camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);
+}
 window.addEventListener('resize',resizeGame);window.addEventListener('orientationchange',()=>setTimeout(resizeGame,250));
 window.addEventListener('beforeunload',()=>{if(dirty)saveWorld()});
 toast('Мир готов. Постройте своё первое убежище.');
@@ -161,13 +245,33 @@ toast('Мир готов. Постройте своё первое убежищ�
 <script>
 (()=> {
  const stop=e=>e.preventDefault();
- document.addEventListener('contextmenu',stop,{passive:false});
- document.addEventListener('selectstart',stop,{passive:false});
- document.addEventListener('dragstart',stop,{passive:false});
- document.addEventListener('gesturestart',stop,{passive:false});
- document.addEventListener('gesturechange',stop,{passive:false});
- document.addEventListener('gestureend',stop,{passive:false});
- document.addEventListener('touchmove',e=>{if(!e.target.closest('button'))e.preventDefault()},{passive:false});
+ for (const name of ['contextmenu','selectstart','dragstart','copy','cut']) {
+   document.addEventListener(name,stop,{passive:false});
+ }
+ for (const name of ['gesturestart','gesturechange','gestureend']) {
+   document.addEventListener(name,stop,{passive:false});
+ }
+ document.addEventListener('touchstart',e=>{
+   if(e.touches && e.touches.length>1) e.preventDefault();
+ },{passive:false});
+ document.addEventListener('touchmove',stop,{passive:false});
+ document.addEventListener('wheel',stop,{passive:false});
+ document.addEventListener('keydown',e=>{
+   if ((e.ctrlKey||e.metaKey) && ['a','c','x','s','p','u'].includes(e.key.toLowerCase())) e.preventDefault();
+ });
+ document.documentElement.style.overflow='hidden';
+ document.body.style.overflow='hidden';
+ // Supported browsers may lock orientation after the first user interaction.
+ const tryLandscape=()=>{
+   try {
+     const p=screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape');
+     if(p && p.catch) p.catch(()=>{});
+   } catch(_) {}
+   window.removeEventListener('pointerdown',tryLandscape);
+   window.removeEventListener('touchstart',tryLandscape);
+ };
+ window.addEventListener('pointerdown',tryLandscape,{once:true});
+ window.addEventListener('touchstart',tryLandscape,{once:true,passive:true});
 })();
 </script>
 </body></html>
