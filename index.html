@@ -177,25 +177,28 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-previous
  if(held.forward){dx+=forward.x;dz+=forward.z}if(held.back){dx-=forward.x;dz-=forward.z}if(held.left){dx-=right.x;dz-=right.z}if(held.right){dx+=right.x;dz+=right.z}
  const len=Math.hypot(dx,dz)||1;
  const stepX=dx/len*5*dt,stepZ=dz/len*5*dt;
- // Надёжная коллизия с деревьями: стволы и листва.
- function hitsTree(px,pz){
-  const radius=.82,feet=player.y-1.65,head=player.y+.25;
-  const minX=Math.floor(px-radius),maxX=Math.ceil(px+radius);
-  const minZ=Math.floor(pz-radius),maxZ=Math.ceil(pz+radius);
-  for(let bx=minX;bx<=maxX;bx++)for(let bz=minZ;bz<=maxZ;bz++){
-   if(Math.abs(px-bx)>=radius||Math.abs(pz-bz)>=radius)continue;
-   for(let by=Math.floor(feet-.5);by<=Math.ceil(head+.5);by++){
-    const block=blocks.get(key(bx,by,bz));
-    if(!block)continue;
-    if(block.userData.type!=='wood'&&block.userData.type!=='leaves')continue;
-    if(head>by-.5&&feet<by+.5)return true;
-   }
+ // Полноценная AABB-проверка игрока со всеми твёрдыми вокселями.
+ // Камера находится на уровне глаз; тело занимает пространство ниже неё.
+ function collidesAt(px,pz){
+  const radius=.34;
+  const feet=player.y-1.65;
+  const head=player.y+.18;
+  const minX=Math.floor(px-radius-.5),maxX=Math.ceil(px+radius+.5);
+  const minZ=Math.floor(pz-radius-.5),maxZ=Math.ceil(pz+radius+.5);
+  const minY=Math.floor(feet-.5),maxY=Math.ceil(head+.5);
+  for(let bx=minX;bx<=maxX;bx++)for(let bz=minZ;bz<=maxZ;bz++)for(let by=minY;by<=maxY;by++){
+   const block=blocks.get(key(bx,by,bz));
+   if(!block)continue;
+   if(px+radius>bx-.5&&px-radius<bx+.5&&
+      pz+radius>bz-.5&&pz-radius<bz+.5&&
+      head>by-.5&&feet<by+.5)return true;
   }
   return false;
  }
- // Двигаемся по осям отдельно, чтобы можно было скользить вдоль ствола.
- if(!hitsTree(player.x+stepX,player.z))player.x+=stepX;
- if(!hitsTree(player.x,player.z+stepZ))player.z+=stepZ;
+ // Проверяем каждую ось отдельно, чтобы игрок мог скользить вдоль стен.
+ const nextX=player.x+stepX,nextZ=player.z+stepZ;
+ if(!collidesAt(nextX,player.z))player.x=nextX;
+ if(!collidesAt(player.x,nextZ))player.z=nextZ;
  player.vy-=18*dt;player.y+=player.vy*dt;const floor=terrainHeight(Math.round(player.x),Math.round(player.z))+2;
  if(player.y<floor){player.y=floor;player.vy=0}
  generate(Math.round(player.x/10)*10,Math.round(player.z/10)*10);
