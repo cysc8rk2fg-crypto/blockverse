@@ -79,6 +79,7 @@ import {getBreakDuration} from './js/block-catalog.js';
 import {terrainColumn,caveAt,oreAt} from './js/worldgen.js';
 import {Inventory,RECIPES,ITEM_LABELS} from './js/inventory.js';
 import {Creature} from './js/entities.js';
+import {chunkCoordinate,withinRenderDistance} from './js/chunks.js';
 // Блокировка выделения, копирования и жестов масштабирования.
 // Усиленная блокировка системного выделения и меню копирования в мобильном Safari.
 document.addEventListener('selectionchange',()=>{
@@ -222,7 +223,7 @@ function generateChunk(chunkX,chunkZ){
 }
 let lastChunkX=NaN,lastChunkZ=NaN,lastCullX=NaN,lastCullZ=NaN;
 function updateWorldChunks(force=false){
- const chunkX=Math.floor(player.x/16),chunkZ=Math.floor(player.z/16);
+ const chunkX=chunkCoordinate(player.x),chunkZ=chunkCoordinate(player.z);
  const chunkChanged=force||chunkX!==lastChunkX||chunkZ!==lastChunkZ;
  if(chunkChanged){
   lastChunkX=chunkX;lastChunkZ=chunkZ;
@@ -234,8 +235,7 @@ function updateWorldChunks(force=false){
  lastCullX=player.x;lastCullZ=player.z;
  const renderRadius=22,limit=renderRadius*renderRadius;
  for(const mesh of objects){
-  const dx=mesh.userData.x-player.x,dz=mesh.userData.z-player.z;
-  mesh.visible=dx*dx+dz*dz<=limit;
+  mesh.visible=withinRenderDistance(mesh.userData.x,mesh.userData.z,player.x,player.z,renderRadius);
  }
 }
 
