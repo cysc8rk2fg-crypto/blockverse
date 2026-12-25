@@ -156,39 +156,59 @@ function bindGameAction(id,action){
 }
 bindGameAction('#place',placeTarget);
 bindGameAction('#jump',()=>physics.jump(player));
-// Reliable four-direction movement controls for iOS Safari.
+// Direct movement controller: movement is applied from the input handler,
+// not only from the render loop. This avoids a stuck held-key state on iOS.
+const activeMoves=new Map();
+function moveOneStep(direction){
+ const forward={x:-Math.sin(player.yaw),z:-Math.cos(player.yaw)};
+ const right={x:Math.cos(player.yaw),z:-Math.sin(player.yaw)};
+ const vectors={
+  forward:forward,
+  back:{x:-forward.x,z:-forward.z},
+  left:{x:-right.x,z:-right.z},
+  right:right
+ };
+ const v=vectors[direction];if(!v)return;
+ const distance=0.11;
+ player.x+=v.x*distance;
+ player.z+=v.z*distance;
+ const floor=terrainHeight(Math.round(player.x),Math.round(player.z))+2.3;
+ if(player.y<floor){player.y=floor;player.vy=0;player.grounded=true;}
+}
+function startMove(button){
+ const direction=button.dataset.move;
+ if(activeMoves.has(direction))return;
+ held[direction]=true;
+ button.classList.add('pressed');
+ moveOneStep(direction);
+ const timer=setInterval(()=>moveOneStep(direction),35);
+ activeMoves.set(direction,{timer,button});
+}
+function stopMove(direction){
+ const entry=activeMoves.get(direction);if(!entry)return;
+ clearInterval(entry.timer);
+ entry.button.classList.remove('pressed');
+ activeMoves.delete(direction);
+ held[direction]=false;
+}
 document.querySelectorAll('#dpad [data-move]').forEach(button=>{
  const direction=button.dataset.move;
- const press=e=>{
+ button.addEventListener('pointerdown',e=>{
   e.preventDefault();
-  held[direction]=true;
-  button.classList.add('pressed');
-  if(e.pointerId!==undefined){try{button.setPointerCapture(e.pointerId)}catch(_){}}
- };
- const release=e=>{
-  if(e)e.preventDefault();
-  held[direction]=false;
-  button.classList.remove('pressed');
- };
- button.addEventListener('pointerdown',press,{passive:false});
- button.addEventListener('pointerup',release,{passive:false});
- button.addEventListener('pointercancel',release,{passive:false});
- button.addEventListener('lostpointercapture',release,{passive:false});
- button.addEventListener('touchstart',press,{passive:false});
- button.addEventListener('touchend',release,{passive:false});
- button.addEventListener('touchcancel',release,{passive:false});
- button.addEventListener('click',e=>{
-  e.preventDefault();
-  const amount=0.65;
-  const forward={x:-Math.sin(player.yaw),z:-Math.cos(player.yaw)};
-  const right={x:Math.cos(player.yaw),z:-Math.sin(player.yaw)};
-  const v=direction==='forward'?forward:direction==='back'?{x:-forward.x,z:-forward.z}:direction==='left'?{x:-right.x,z:-right.z}:right;
-  player.x+=v.x*amount;player.z+=v.z*amount;
-  const floor=terrainHeight(Math.round(player.x),Math.round(player.z))+2.3;
-  if(player.y<floor){player.y=floor;player.vy=0;player.grounded=true;}
+  try{button.setPointerCapture(e.pointerId)}catch(_){}
+  startMove(button);
  },{passive:false});
+ button.addEventListener('pointerup',e=>{e.preventDefault();stopMove(direction)},{passive:false});
+ button.addEventListener('pointercancel',()=>stopMove(direction));
+ button.addEventListener('lostpointercapture',()=>stopMove(direction));
+ // Touch fallback for older iOS web views.
+ button.addEventListener('touchstart',e=>{e.preventDefault();startMove(button)},{passive:false});
+ button.addEventListener('touchend',e=>{e.preventDefault();stopMove(direction)},{passive:false});
+ button.addEventListener('touchcancel',()=>stopMove(direction),{passive:false});
 });
-window.addEventListener('blur',()=>{for(const b of document.querySelectorAll('#dpad [data-move]')){held[b.dataset.move]=false;b.classList.remove('pressed')}});
+function stopAllMoves(){for(const direction of [...activeMoves.keys()])stopMove(direction);}
+window.addEventListener('blur',stopAllMoves);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAllMoves();});
 let look=false,lastX=0,lastY=0;
 canvas.addEventListener('pointerdown',e=>{look=true;lastX=e.clientX;lastY=e.clientY});
 canvas.addEventListener('pointermove',e=>{
