@@ -177,43 +177,34 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-previous
  if(held.forward){dx+=forward.x;dz+=forward.z}if(held.back){dx-=forward.x;dz-=forward.z}if(held.left){dx-=right.x;dz-=right.z}if(held.right){dx+=right.x;dz+=right.z}
  const len=Math.hypot(dx,dz)||1;
  const stepX=dx/len*5*dt,stepZ=dz/len*5*dt;
- // Полноценная AABB-проверка игрока со всеми твёрдыми вокселями.
- // Камера находится на уровне глаз; тело занимает пространство ниже неё.
- function collidesAt(px,pz){
-  const radius=.34;
-  const feet=player.y-1.5;
-  const head=player.y+.18;
+ // Столкновения только с деревьями. Земля обрабатывается отдельной гравитацией.
+ // Если игрок уже внутри листвы, разрешаем движение наружу, а не запираем его.
+ function treePenetration(px,pz){
+  const radius=.34,feet=player.y-1.5,head=player.y+.18;
+  let total=0;
   const minX=Math.floor(px-radius-.5),maxX=Math.ceil(px+radius+.5);
   const minZ=Math.floor(pz-radius-.5),maxZ=Math.ceil(pz+radius+.5);
-  const minY=Math.floor(feet-.5),maxY=Math.ceil(head+.5);
-  for(let bx=minX;bx<=maxX;bx++)for(let bz=minZ;bz<=maxZ;bz++)for(let by=minY;by<=maxY;by++){
-   const block=blocks.get(key(bx,by,bz));
-   if(!block)continue;
-   if(px+radius>bx-.5&&px-radius<bx+.5&&
-      pz+radius>bz-.5&&pz-radius<bz+.5&&
-      head>by-.5&&feet<by+.5)return true;
-  }
-  return false;
- }
- // Если игрок уже оказался внутри блока (например, после загрузки мира),
- // сначала выталкиваем его в ближайшую свободную точку.
- if(collidesAt(player.x,player.z)){
-  let escaped=false;
-  for(let ring=1;ring<=16&&!escaped;ring++){
-   const distance=ring*.2;
-   const samples=Math.max(16,ring*12);
-   for(let i=0;i<samples;i++){
-    const angle=i/samples*Math.PI*2;
-    const tx=player.x+Math.cos(angle)*distance;
-    const tz=player.z+Math.sin(angle)*distance;
-    if(!collidesAt(tx,tz)){player.x=tx;player.z=tz;escaped=true;break;}
+  for(let bx=minX;bx<=maxX;bx++)for(let bz=minZ;bz<=maxZ;bz++){
+   const dx=Math.max(0,Math.abs(px-bx)-.5);
+   const dz=Math.max(0,Math.abs(pz-bz)-.5);
+   const horizontal=Math.max(0,radius-Math.hypot(dx,dz));
+   if(horizontal<=0)continue;
+   for(let by=Math.floor(feet-.5);by<=Math.ceil(head+.5);by++){
+    const block=blocks.get(key(bx,by,bz));
+    if(!block||(block.userData.type!=='wood'&&block.userData.type!=='leaves'))continue;
+    const vertical=Math.max(0,Math.min(head,by+.5)-Math.max(feet,by-.5));
+    if(vertical>0)total+=horizontal*vertical;
    }
   }
+  return total;
  }
- // Проверяем каждую ось отдельно, чтобы игрок мог скользить вдоль стен.
+ const currentPenetration=treePenetration(player.x,player.z);
  const nextX=player.x+stepX,nextZ=player.z+stepZ;
- if(!collidesAt(nextX,player.z))player.x=nextX;
- if(!collidesAt(player.x,nextZ))player.z=nextZ;
+ const xPenetration=treePenetration(nextX,player.z);
+ if(xPenetration<currentPenetration-0.0001||xPenetration<0.0001)player.x=nextX;
+ const afterX=treePenetration(player.x,player.z);
+ const zPenetration=treePenetration(player.x,nextZ);
+ if(zPenetration<afterX-0.0001||zPenetration<0.0001)player.z=nextZ;
  player.vy-=18*dt;player.y+=player.vy*dt;const floor=terrainHeight(Math.round(player.x),Math.round(player.z))+2;
  if(player.y<floor){player.y=floor;player.vy=0}
  generate(Math.round(player.x/10)*10,Math.round(player.z/10)*10);
