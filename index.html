@@ -83,6 +83,7 @@ import {terrainColumn,caveAt,oreAt,surfaceBlock,treeAt} from './js/worldgen.js';
 import {Inventory,RECIPES,ITEM_LABELS} from './js/inventory.js';
 import {Creature} from './js/entities.js';
 import {chunkCoordinate,withinRenderDistance} from './js/chunks.js';
+import {createSaveSnapshot,parseSaveSnapshot} from './js/save.js';
 // Блокировка выделения, копирования и жестов масштабирования.
 // Усиленная блокировка системного выделения и меню копирования в мобильном Safari.
 document.addEventListener('selectionchange',()=>{
@@ -409,7 +410,7 @@ function setPaused(paused){document.querySelector('#menu').style.display=paused?
 document.querySelector('#pause').onclick=()=>setPaused(true);
 document.querySelector('#resume').onclick=()=>setPaused(false);
 function saveWorld(showMessage=true){
- const data={version:1,inventory:inventory.serialize(),player:{x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch},mode,health,hunger,removed:[...removedBlocks],placed:[...placedBlocks.values()],savedAt:Date.now()};
+ const data=createSaveSnapshot({inventory:inventory.serialize(),player,mode,health,hunger,removed:[...removedBlocks],placed:[...placedBlocks.values()],savedAt:Date.now()});
  try{
   localStorage.setItem(SAVE_KEY,JSON.stringify(data));
   if(showMessage){const b=document.querySelector('#save');b.textContent='Сохранено';setTimeout(()=>b.textContent='Сохранить',1400);}
@@ -422,7 +423,7 @@ function saveWorld(showMessage=true){
 function loadWorld(){
  try{
   const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
-  const data=JSON.parse(raw);if(!data||data.version!==1)return;
+  const data=parseSaveSnapshot(raw);if(!data)return;
   if(Array.isArray(data.inventory))inventory.restore(data.inventory);
   for(const id of data.removed||[]){const mesh=blocks.get(id);if(mesh){scene.remove(mesh);blocks.delete(id);const i=objects.indexOf(mesh);if(i>=0)objects.splice(i,1);}removedBlocks.add(id);}
   for(const item of data.placed||[]){if(!item||!Number.isFinite(item.x)||!Number.isFinite(item.y)||!Number.isFinite(item.z)||typeof item.type!=='string')continue;addBlock(item.x,item.y,item.z,item.type);placedBlocks.set(key(item.x,item.y,item.z),item);}
