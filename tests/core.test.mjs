@@ -31,3 +31,14 @@ test('creature chases player and takes damage',()=>{
  assert.ok(mob.x>0);
  assert.equal(mob.damage(2),true);
 });
+
+test('inventory enforces stack and slot capacity without consuming failed recipes',()=>{
+ const inv=new Inventory(2,4);
+ assert.equal(inv.add('wood',6),4);
+ assert.equal(inv.add('stone',2),2);
+ assert.equal(inv.add('dirt',1),0);
+ const recipe={input:{wood:2},output:{planks:4}};
+ assert.equal(inv.craft(recipe),false);
+ assert.equal(inv.count('wood'),4);
+ assert.equal(inv.count('planks'),0);
+});
