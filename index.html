@@ -83,7 +83,7 @@ const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(20,35,10);scen
 const mats={grass:new THREE.MeshLambertMaterial({color:0x65a84b}),dirt:new THREE.MeshLambertMaterial({color:0x80502f}),stone:new THREE.MeshLambertMaterial({color:0x858585}),wood:new THREE.MeshLambertMaterial({color:0x98602f}),leaves:new THREE.MeshLambertMaterial({color:0x347d43})};
 const blockGeo=new THREE.BoxGeometry(1,1,1),blocks=new Map(),objects=[];
 const key=(x,y,z)=>`${x},${y},${z}`;
-function addBlock(x,y,z,type='grass'){const id=key(x,y,z);if(blocks.has(id))return;const m=new THREE.Mesh(blockGeo,mats[type]);m.position.set(x,y,z);m.userData={x,y,z,type};scene.add(m);blocks.set(id,m);objects.push(m)}
+function addBlock(x,y,z,type='grass'){const id=key(x,y,z);if(blocks.has(id)||removedBlocks.has(id))return;const m=new THREE.Mesh(blockGeo,mats[type]);m.position.set(x,y,z);m.userData={x,y,z,type};scene.add(m);blocks.set(id,m);objects.push(m)}
 function terrainHeight(x,z){return Math.floor(1+Math.sin(x*.13)*1.1+Math.cos(z*.12)*.9)}
 const generated=new Set();
 const removedBlocks=new Set();
