@@ -79,7 +79,7 @@ canvas{display:block;width:100%;height:100%}
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {VoxelPhysics} from './js/physics.js';
 import {getBreakDuration} from './js/block-catalog.js';
-import {terrainColumn,caveAt,oreAt} from './js/worldgen.js';
+import {terrainColumn,caveAt,oreAt,surfaceBlock,treeAt} from './js/worldgen.js';
 import {Inventory,RECIPES,ITEM_LABELS} from './js/inventory.js';
 import {Creature} from './js/entities.js';
 import {chunkCoordinate,withinRenderDistance} from './js/chunks.js';
@@ -214,10 +214,10 @@ function generateChunk(chunkX,chunkZ){
   for(let y=-24;y<=h;y++){
    if(caveAt(x,y,z))continue;
    const ore=oreAt(x,y,z);
-   const type=ore||(y===h?(column.biome==='snow'?'snow':column.biome==='desert'?'sand':'grass'):y>h-3?'dirt':'stone');
+   const type=ore||(y===h?surfaceBlock(column.biome):y>h-3?'dirt':'stone');
    addBlock(x,y,z,type);
   }
-  if((column.biome==='forest'||column.biome==='savanna')&&Math.abs(x*17+z*11)%61===0){
+  if(treeAt(x,z,column.biome)){
    for(let y=1;y<=4;y++)addBlock(x,h+y,z,'wood');
    for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=3;dy<=5;dy++)
     if(Math.abs(dx)+Math.abs(dz)+(dy===5?1:0)<=4)addBlock(x+dx,h+dy,z+dz,'leaves');
