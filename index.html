@@ -72,11 +72,12 @@ canvas{display:block;width:100%;height:100%}
 <div id="actions"><button id="break">ЛОМАТЬ</button><button id="attack">АТАКА</button><button id="eat">ЕСТЬ</button><button id="place">ПОСТАВИТЬ</button><button id="jump">ПРЫЖОК</button></div>
 <div id="hotbar"></div>
 <div id="inventoryPanel"><h2>Инвентарь и создание</h2><div id="inventoryItems"></div><h3>Рецепты</h3><div id="recipeList"></div><button id="closeInventory">Закрыть</button></div>
-<div id="menu"><div><h2>BLOCKVERSE</h2><button id="resume">Продолжить</button><button id="save">Сохранить</button></div></div>
+<div id="menu"><div><h2>BLOCKVERSE</h2><button id="resume">Продолжить</button><button id="save">Закрыть меню</button><button id="resourcePack">Установить текстурпак</button><input id="resourcePackFile" type="file" accept=".mcpack,.zip,application/zip" hidden><div id="resourcePackStatus">Текстурпак не установлен</div></div></div>
 <div id="gameOver"><div><h2>Вы погибли</h2><p>Попробуйте снова. Ваш сохранённый мир останется.</p><button id="respawn">Возродиться</button></div></div>
 </div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import JSZip from 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm';
 import {VoxelPhysics} from './js/physics.js';
 import {getBreakDuration} from './js/block-catalog.js';
 import {terrainColumn,caveAt,oreAt,surfaceBlock,treeAt} from './js/worldgen.js';
@@ -197,6 +198,45 @@ function showCracks(hit,progress){
  crackOverlay=plane;crackTarget=mesh;crackStage=stage;
 }
 const key=(x,y,z)=>`${x},${y},${z}`;
+const packTextures=new Map();
+const PACK_TEXTURE_NAMES={
+ grass:['grass_block_side','grass_side','grass_block','grass_top'],
+ dirt:['dirt'],stone:['stone'],wood:['oak_log','log_oak','oak_planks','planks_oak'],
+ leaves:['oak_leaves','leaves_oak','leaves'],snow:['snow','snow_block'],
+ sand:['sand'],coal_ore:['coal_ore'],iron_ore:['iron_ore'],
+ gold_ore:['gold_ore'],diamond_ore:['diamond_ore']
+};
+function applyPackMaterial(type){
+ const texture=packTextures.get(type);if(!texture)return;
+ const mat=materialFor(type);mat.map=texture;mat.color.set(0xffffff);mat.needsUpdate=true;
+}
+async function installResourcePack(file){
+ const status=document.querySelector('#resourcePackStatus');
+ if(!file){status.textContent='Файл не выбран';return;}
+ status.textContent='Чтение текстурпака…';
+ try{
+  const zip=await JSZip.loadAsync(file);
+  const files=Object.values(zip.files).filter(entry=>!entry.dir&&/\.(png|jpe?g)$/i.test(entry.name)&&/textures\/(blocks|block)\//i.test(entry.name));
+  if(!files.length)throw new Error('В архиве не найдены текстуры blocks');
+  const found=new Map();
+  for(const type of Object.keys(PACK_TEXTURE_NAMES)){
+   const candidates=PACK_TEXTURE_NAMES[type];
+   const entry=files.find(item=>candidates.includes(item.name.split('/').pop().replace(/\.(png|jpe?g)$/i,'')));
+   if(!entry)continue;
+   const blob=await entry.async('blob');
+   const bitmap=await createImageBitmap(blob);
+   const texture=new THREE.Texture(bitmap);texture.colorSpace=THREE.SRGBColorSpace;texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestMipmapLinearFilter;texture.generateMipmaps=true;texture.needsUpdate=true;
+   const old=packTextures.get(type);if(old)old.dispose();
+   packTextures.set(type,texture);found.set(type,entry.name);
+  }
+  if(!found.size)throw new Error('Текстуры блоков не совпадают с поддерживаемыми именами');
+  for(const type of found.keys())applyPackMaterial(type);
+  for(const mesh of objects)applyPackMaterial(mesh.userData.type);
+  status.textContent='Установлено: '+found.size+' типов блоков. Обнови страницу, чтобы сбросить пак.';
+ }catch(error){status.textContent='Ошибка текстурпака: '+(error?.message||'не удалось прочитать архив');}
+}
+document.querySelector('#resourcePack').addEventListener('click',()=>document.querySelector('#resourcePackFile').click());
+document.querySelector('#resourcePackFile').addEventListener('change',event=>installResourcePack(event.target.files?.[0]));
 function materialFor(type){if(mats[type])return mats[type];let hash=0;for(let i=0;i<type.length;i++)hash=(hash*31+type.charCodeAt(i))|0;const color=new THREE.Color().setHSL((Math.abs(hash)%360)/360,.28,.48);mats[type]=new THREE.MeshLambertMaterial({color});return mats[type];}
 function addBlock(x,y,z,type='grass'){const id=key(x,y,z);if(blocks.has(id)||removedBlocks.has(id))return;const m=new THREE.Mesh(blockGeo,materialFor(type));m.position.set(x,y,z);m.userData={x,y,z,type};scene.add(m);blocks.set(id,m);objects.push(m)}
 function terrainHeight(x,z){return terrainColumn(x,z).height}
