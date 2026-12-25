@@ -216,12 +216,14 @@ function generateChunk(chunkX,chunkZ){
   const col=`${x},${z}`;if(generated.has(col))continue;generated.add(col);
   const column=terrainColumn(x,z),h=column.height;
   for(let y=-24;y<=h;y++){
-   if(caveAt(x,y,z))continue;
+   // Caves must remain underground; never remove the top three terrain layers.
+   if(y<h-2&&caveAt(x,y,z))continue;
    const ore=oreAt(x,y,z);
    const type=ore||(y===h?surfaceBlock(column.biome):y>h-3?'dirt':'stone');
    addBlock(x,y,z,type);
   }
   if(treeAt(x,z,column.biome)){
+   // Tree geometry is relative to the local terrain surface, not world y=0.
    for(let y=1;y<=4;y++)addBlock(x,h+y,z,'wood');
    for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=3;dy<=5;dy++)
     if(Math.abs(dx)+Math.abs(dz)+(dy===5?1:0)<=4)addBlock(x+dx,h+dy,z+dz,'leaves');
