@@ -218,8 +218,9 @@ function generateChunk(chunkX,chunkZ){
   for(let y=-24;y<=h;y++){
    // Caves must remain underground; never remove the top three terrain layers.
    if(y<h-2&&caveAt(x,y,z))continue;
-   const ore=oreAt(x,y,z);
-   const type=ore||(y===h?surfaceBlock(column.biome):y>h-3?'dirt':'stone');
+   // Ores are underground only; the biome surface must always use its surface block.
+   const ore=y<h-3?oreAt(x,y,z):null;
+   const type=y===h?surfaceBlock(column.biome):ore||(y>h-3?'dirt':'stone');
    addBlock(x,y,z,type);
   }
   if(treeAt(x,z,column.biome)){
