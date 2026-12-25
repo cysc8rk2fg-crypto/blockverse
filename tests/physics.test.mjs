@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {VoxelPhysics} from '../js/physics.js';
+
+const key=(x,y,z)=>`${x},${y},${z}`;
+test('horizontal movement stops at a solid voxel',()=>{
+  const blocks=new Map([[key(1,1,0),{}]]);
+  const physics=new VoxelPhysics({blocks,key,terrainHeight:()=>0});
+  const player={x:0,y:2.3,z:0,vy:0,grounded:true};
+  physics.move(player,1,0);
+  assert.ok(player.x<0.21);
+  assert.equal(player.z,0);
+});
+test('jump starts only from the ground and vertical update applies gravity',()=>{
+  const physics=new VoxelPhysics({blocks:new Map(),key,terrainHeight:()=>0});
+  const player={x:0,y:2.3,z:0,vy:0,grounded:true};
+  physics.jump(player);
+  assert.equal(player.vy,7);
+  physics.updateVertical(player,0.1);
+  assert.ok(player.y>2.3);
+  assert.equal(player.grounded,false);
+  const airborneVelocity=player.vy;
+  physics.jump(player);
+  assert.equal(player.vy,airborneVelocity);
+});
+test('falling player lands on terrain without passing through it',()=>{
+  const physics=new VoxelPhysics({blocks:new Map(),key,terrainHeight:()=>0});
+  const player={x:0,y:2.5,z:0,vy:-5,grounded:false};
+  for(let i=0;i<30;i++)physics.updateVertical(player,0.05);
+  assert.equal(player.y,2.3);
+  assert.equal(player.vy,0);
+  assert.equal(player.grounded,true);
+});
