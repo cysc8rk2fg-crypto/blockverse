@@ -217,9 +217,9 @@ test('chunk index prunes chunks outside the requested radius',()=>{
  const removed=index.prune(0,0,1);assert.equal(removed.length,2);assert.equal(index.chunks.size,1);
 });
 test('chunk build queue deduplicates jobs and prioritizes nearby work',()=>{
- const queue=new ChunkBuildQueue();queue.enqueue(0,0,1);queue.enqueue(1,1,5);queue.enqueue(0,0,3);
+ const queue=new ChunkBuildQueue();queue.enqueue(0,0,1);queue.enqueue(16,16,5);queue.enqueue(0,0,3);
  assert.equal(queue.size,2);assert.equal(queue.take(1)[0].key,'0,0');
- assert.equal(queue.take(1)[0].key,'0,0'); // chunk 1,1 world coords belong to chunk 0,0
+ assert.equal(queue.take(1)[0].key,'1,1');
 });
 test('chunk build queue validates limits and supports clearing',()=>{
  const queue=new ChunkBuildQueue();queue.enqueue(16,0,2);assert.throws(()=>queue.take(-1),RangeError);
