@@ -193,13 +193,18 @@ function materialFor(type){if(mats[type])return mats[type];let hash=0;for(let i=
 function addBlock(x,y,z,type='grass'){const id=key(x,y,z);if(blocks.has(id)||removedBlocks.has(id))return;const m=new THREE.Mesh(blockGeo,materialFor(type));m.position.set(x,y,z);m.userData={x,y,z,type};scene.add(m);blocks.set(id,m);objects.push(m)}
 function terrainHeight(x,z){return terrainColumn(x,z).height}
 const generated=new Set();
+const generatedChunks=new Set();
 const removedBlocks=new Set();
 const placedBlocks=new Map();
 const SAVE_KEY='blockverse_world_v1';
 let survivalClock=0;
 function updateSurvival(dt){if(mode!=='survival')return;survivalClock+=dt;if(survivalClock>=18){survivalClock=0;hunger=Math.max(0,hunger-1);if(hunger===0)health=Math.max(0,health-1);}}
-function generate(cx,cz){
- for(let x=cx-12;x<=cx+12;x++)for(let z=cz-12;z<=cz+12;z++){
+function generateChunk(chunkX,chunkZ){
+ const chunkId=chunkX+','+chunkZ;
+ if(generatedChunks.has(chunkId))return;
+ generatedChunks.add(chunkId);
+ const minX=chunkX*16,minZ=chunkZ*16;
+ for(let x=minX;x<minX+16;x++)for(let z=minZ;z<minZ+16;z++){
   const col=`${x},${z}`;if(generated.has(col))continue;generated.add(col);
   const column=terrainColumn(x,z),h=column.height;
   for(let y=-24;y<=h;y++){
@@ -208,7 +213,6 @@ function generate(cx,cz){
    const type=ore||(y===h?(column.biome==='snow'?'snow':column.biome==='desert'?'sand':'grass'):y>h-3?'dirt':'stone');
    addBlock(x,y,z,type);
   }
-  // Procedural trees are placed in forest and savanna regions.
   if((column.biome==='forest'||column.biome==='savanna')&&Math.abs(x*17+z*11)%61===0){
    for(let y=1;y<=4;y++)addBlock(x,h+y,z,'wood');
    for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=3;dy<=5;dy++)
@@ -216,8 +220,23 @@ function generate(cx,cz){
   }
  }
 }
-generate(0,0);
+let lastChunkX=NaN,lastChunkZ=NaN;
+function updateWorldChunks(force=false){
+ const chunkX=Math.floor(player.x/16),chunkZ=Math.floor(player.z/16);
+ if(!force&&chunkX===lastChunkX&&chunkZ===lastChunkZ)return;
+ lastChunkX=chunkX;lastChunkZ=chunkZ;
+ // Keep a 2x2 ring around the player loaded; old chunks remain saved in memory
+ // but their meshes are hidden outside the active render radius.
+ for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)generateChunk(chunkX+dx,chunkZ+dz);
+ const renderRadius=34,limit=renderRadius*renderRadius;
+ for(const mesh of objects){
+  const dx=mesh.userData.x-player.x,dz=mesh.userData.z-player.z;
+  mesh.visible=dx*dx+dz*dz<=limit;
+ }
+}
+
 const player={x:0,y:terrainHeight(0,5)+2.3,z:5,yaw:0,pitch:0,vy:0,grounded:true};
+updateWorldChunks(true);
 const physics=new VoxelPhysics({blocks,key,terrainHeight});
 const creatureMeshes=[];
 const creatureMaterial={passive:new THREE.MeshLambertMaterial({color:0xb7b7b7}),hostile:new THREE.MeshLambertMaterial({color:0x426b35})};
@@ -255,7 +274,7 @@ document.querySelector('#closeInventory').addEventListener('click',()=>inventory
 items.forEach((type,i)=>{const b=document.createElement('button');b.className='slot'+(i===0?' active':'');b.dataset.type=type;b.innerHTML=`${icons[type]||'⬛'}<small>${inventory.count(type)}</small>`;b.onclick=()=>{selected=type;document.querySelectorAll('.slot').forEach(x=>x.classList.remove('active'));b.classList.add('active')};hotbar.append(b)});
 function refreshHotbar(){document.querySelectorAll('.slot').forEach(b=>{const type=b.dataset.type;b.querySelector('small').textContent=mode==='creative'?'∞':inventory.count(type);b.style.opacity=mode==='survival'&&inventory.count(type)===0?'.55':'1';});}
 const ray=new THREE.Raycaster();
-function targeted(){ray.setFromCamera(new THREE.Vector2(0,0),camera);return ray.intersectObjects(objects,false)[0]}
+function targeted(){ray.setFromCamera(new THREE.Vector2(0,0),camera);return ray.intersectObjects(objects.filter(mesh=>mesh.visible),false)[0]}
 function removeBlock(mesh){
  const id=key(mesh.userData.x,mesh.userData.y,mesh.userData.z);
  scene.remove(mesh);
@@ -427,7 +446,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-previous
  const stepX=dx/len*5*dt,stepZ=dz/len*5*dt;
  physics.move(player,stepX,stepZ);
  physics.updateVertical(player,dt);
- generate(Math.round(player.x/10)*10,Math.round(player.z/10)*10);
+ updateWorldChunks();
  camera.position.set(player.x,player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
  document.querySelector('#status').textContent=`Здоровье: ${health} · Голод: ${hunger}`;
  document.querySelector('#health').textContent='❤'.repeat(Math.max(0,Math.ceil(health/2)));
