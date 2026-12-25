@@ -13,7 +13,8 @@ export function buildChunkMesh(blocks,{minX,minY,minZ,maxX,maxY,maxZ,key}){
  if(minX>maxX||minY>maxY||minZ>maxZ)throw new RangeError('Invalid chunk bounds');
  const positions=[],normals=[],indices=[],blockTypes=[],faceBlocks=[];
  for(let x=minX;x<=maxX;x++)for(let y=minY;y<=maxY;y++)for(let z=minZ;z<=maxZ;z++){
-  const type=blocks.get(key(x,y,z));if(!type)continue;
+  const value=blocks.get(key(x,y,z));if(!value)continue;
+  const type=typeof value==='string'?value:(value.userData?.type||value.type||'unknown');
   for(const face of FACES){
    const [dx,dy,dz]=face.offset;
    if(blocks.has(key(x+dx,y+dy,z+dz)))continue;
