@@ -278,7 +278,7 @@ function generateChunk(chunkX,chunkZ){
  for(let x=minX;x<minX+16;x++)for(let z=minZ;z<minZ+16;z++){
   const col=`${x},${z}`;if(generated.has(col))continue;generated.add(col);
   const column=terrainColumn(x,z),h=column.height;
-  for(let y=-24;y<=h;y++){
+  for(let y=-10;y<=h;y++){
    // Caves must remain underground; never remove the top three terrain layers.
    if(y<h-2&&caveAt(x,y,z))continue;
    // Ores are underground only; the biome surface must always use its surface block.
@@ -302,7 +302,7 @@ function updateWorldChunks(force=false){
   lastChunkX=chunkX;lastChunkZ=chunkZ;
  // Keep the surrounding 32x32 columns loaded; old chunks remain in memory,
  // while meshes outside the active render radius are hidden.
- for(let dx=-1;dx<=0;dx++)for(let dz=-1;dz<=0;dz++)generateChunk(chunkX+dx,chunkZ+dz);
+ for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)generateChunk(chunkX+dx,chunkZ+dz);
  }
  if(!force&&Number.isFinite(lastCullX)&&(player.x-lastCullX)**2+(player.z-lastCullZ)**2<16)return;
  lastCullX=player.x;lastCullZ=player.z;
@@ -314,6 +314,7 @@ function updateWorldChunks(force=false){
 
 const player={x:0,y:terrainHeight(0,5)+2.3,z:5,yaw:0,pitch:0,vy:0,grounded:true};
 updateWorldChunks(true);
+applyBundledChristmasPack();
 const physics=new VoxelPhysics({blocks,key,terrainHeight});
 const creatureMeshes=[];
 const creatureMaterial={passive:new THREE.MeshLambertMaterial({color:0xb7b7b7}),hostile:new THREE.MeshLambertMaterial({color:0x426b35})};
