@@ -195,6 +195,21 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-previous
   }
   return false;
  }
+ // Если игрок уже оказался внутри блока (например, после загрузки мира),
+ // сначала выталкиваем его в ближайшую свободную точку.
+ if(collidesAt(player.x,player.z)){
+  let escaped=false;
+  for(let ring=1;ring<=16&&!escaped;ring++){
+   const distance=ring*.2;
+   const samples=Math.max(16,ring*12);
+   for(let i=0;i<samples;i++){
+    const angle=i/samples*Math.PI*2;
+    const tx=player.x+Math.cos(angle)*distance;
+    const tz=player.z+Math.sin(angle)*distance;
+    if(!collidesAt(tx,tz)){player.x=tx;player.z=tz;escaped=true;break;}
+   }
+  }
+ }
  // Проверяем каждую ось отдельно, чтобы игрок мог скользить вдоль стен.
  const nextX=player.x+stepX,nextZ=player.z+stepZ;
  if(!collidesAt(nextX,player.z))player.x=nextX;
