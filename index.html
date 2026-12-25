@@ -181,7 +181,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-previous
  // Камера находится на уровне глаз; тело занимает пространство ниже неё.
  function collidesAt(px,pz){
   const radius=.34;
-  const feet=player.y-1.65;
+  const feet=player.y-1.5;
   const head=player.y+.18;
   const minX=Math.floor(px-radius-.5),maxX=Math.ceil(px+radius+.5);
   const minZ=Math.floor(pz-radius-.5),maxZ=Math.ceil(pz+radius+.5);
