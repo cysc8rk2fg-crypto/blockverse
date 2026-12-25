@@ -347,6 +347,18 @@ document.querySelectorAll('#dpad [data-move]').forEach(button=>{
  button.addEventListener('touchcancel',()=>stopMove(direction),{passive:false});
 });
 function stopAllMoves(){for(const direction of [...activeMoves.keys()])stopMove(direction);}
+const keyboardMoves={KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
+window.addEventListener('keydown',e=>{
+ const direction=keyboardMoves[e.code];
+ if(direction){e.preventDefault();held[direction]=true;}
+ if(e.code==='Space'){e.preventDefault();physics.jump(player);}
+ if(e.code==='Escape'){
+  if(inventoryPanel.style.display==='block')inventoryPanel.style.display='none';
+  else document.querySelector('#menu').style.display=document.querySelector('#menu').style.display==='flex'?'none':'flex';
+ }
+});
+window.addEventListener('keyup',e=>{const direction=keyboardMoves[e.code];if(direction){e.preventDefault();held[direction]=false;}});
+window.addEventListener('blur',()=>{for(const direction of Object.values(keyboardMoves))held[direction]=false;});
 window.addEventListener('blur',stopAllMoves);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAllMoves();});
 let look=false,lastX=0,lastY=0;
