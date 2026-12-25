@@ -225,10 +225,10 @@ function updateWorldChunks(force=false){
  const chunkX=Math.floor(player.x/16),chunkZ=Math.floor(player.z/16);
  if(!force&&chunkX===lastChunkX&&chunkZ===lastChunkZ)return;
  lastChunkX=chunkX;lastChunkZ=chunkZ;
- // Keep a 2x2 ring around the player loaded; old chunks remain saved in memory
- // but their meshes are hidden outside the active render radius.
- for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)generateChunk(chunkX+dx,chunkZ+dz);
- const renderRadius=34,limit=renderRadius*renderRadius;
+ // Keep the surrounding 32x32 columns loaded; old chunks remain in memory,
+ // while meshes outside the active render radius are hidden.
+ for(let dx=-1;dx<=0;dx++)for(let dz=-1;dz<=0;dz++)generateChunk(chunkX+dx,chunkZ+dz);
+ const renderRadius=22,limit=renderRadius*renderRadius;
  for(const mesh of objects){
   const dx=mesh.userData.x-player.x,dz=mesh.userData.z-player.z;
   mesh.visible=dx*dx+dz*dz<=limit;
