@@ -9,7 +9,8 @@ function valueNoise(x,z,scale,seed){
 }
 export function terrainColumn(x,z,seed=1337){
  const broad=valueNoise(x,z,38,seed),detail=valueNoise(x,z,11,seed+1),ridge=1-Math.abs(valueNoise(x,z,23,seed+2)*2-1);
- const height=Math.floor(3+broad*7+detail*2+ridge*2);
+ // Keep neighboring columns close in height to avoid abrupt cliffs and exposed checkerboard layers.
+ const height=Math.floor(4+broad*3+detail*.8+ridge*.7);
  const climate=valueNoise(x+800,z-300,90,seed+3),moisture=valueNoise(x-200,z+900,75,seed+4);
  const biome=climate<.28?'snow':climate>.72?(moisture<.4?'desert':'savanna'):moisture>.62?'forest':'plains';
  return {height,biome,temperature:climate,moisture};
