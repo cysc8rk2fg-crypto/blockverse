@@ -11,6 +11,7 @@ import {getBlockDrops,collectDrops} from '../js/drops.js';
 import {buildChunkMesh,buildGreedyChunkMesh,chunkMeshStats} from '../js/mesh-builder.js';
 import {ChunkIndex,ChunkBuildQueue} from '../js/chunk-index.js';
 import {DAY_LENGTH,sampleDayNight,weatherForDay,advanceWeather} from '../js/environment.js';
+import {SpatialHash3D} from '../js/spatial-hash.js';
 
 test('block catalogue exposes 234 unique block ids',()=>{
  assert.equal(BLOCK_CATALOG.length,234);
@@ -266,4 +267,23 @@ test('greedy mesher does not merge faces across different block materials',()=>{
 test('greedy mesher validates map and bounds',()=>{
  assert.throws(()=>buildGreedyChunkMesh([],{}),TypeError);
  assert.throws(()=>buildGreedyChunkMesh(new Map(),{minX:1,minY:0,minZ:0,maxX:0,maxY:0,maxZ:0,key:(x,y,z)=>`${x},${y},${z}`}),RangeError);
+});
+
+test('spatial hash finds only values within the spherical query radius',()=>{
+ const hash=new SpatialHash3D(4);hash.insert('a',0,0,0,'near');hash.insert('b',3,0,0,'edge');hash.insert('c',4,4,0,'far');
+ assert.deepEqual(new Set(hash.query(0,0,0,3)),new Set(['near','edge']));
+});
+test('spatial hash updates membership without leaving stale entries',()=>{
+ const hash=new SpatialHash3D(2);hash.insert('mob',0,0,0,'old');hash.update('mob',10,0,0,'new');
+ assert.deepEqual(hash.query(0,0,0,1),[]);assert.deepEqual(hash.query(10,0,0,1),['new']);assert.equal(hash.size,1);
+});
+test('spatial hash removes empty cells and clears all entries',()=>{
+ const hash=new SpatialHash3D(2);hash.insert(1,0,0,0);assert.equal(hash.remove(1),true);
+ assert.equal(hash.remove(1),false);assert.equal(hash.size,0);
+ hash.insert(2,1,1,1);hash.clear();assert.equal(hash.size,0);
+});
+test('spatial hash validates coordinates, cell size and query radius',()=>{
+ assert.throws(()=>new SpatialHash3D(0),RangeError);
+ const hash=new SpatialHash3D();assert.throws(()=>hash.insert(1,NaN,0,0),TypeError);
+ assert.throws(()=>hash.query(0,0,0,-1),RangeError);
 });
