@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>BLOCKVERSE 1.0</title>
+<title>BLOCKVERSE 1.1</title>
 <style>
 *{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#87bff0;font-family:Arial,sans-serif}
@@ -30,12 +30,16 @@ canvas{display:block;width:100%;height:100%}
 #menu{display:none;position:fixed;z-index:20;inset:0;background:#0009;align-items:center;justify-content:center}
 #menu>div{background:#263747;color:white;padding:20px;border-radius:12px;width:min(320px,90vw)}
 #menu button{width:100%;padding:10px;margin-top:8px;background:#526b7e;color:white;border:0;border-radius:6px}
+#rotateNotice{display:none;position:fixed;inset:0;z-index:100;background:#182532;color:#fff;align-items:center;justify-content:center;text-align:center;padding:28px;font-size:clamp(20px,5vw,30px);font-weight:700}
+#rotateNotice .phone{font-size:64px;display:block;margin-bottom:18px}
 @media(orientation:portrait){
- #game{width:100dvh;height:100vw;left:100vw;top:0;transform:rotate(90deg);transform-origin:top left}
+ #game{display:none}
+ #rotateNotice{display:flex}
 }
 </style>
 </head>
 <body>
+<div id="rotateNotice"><div><span class="phone">↻</span>Поверните телефон горизонтально, чтобы играть в BLOCKVERSE</div></div>
 <div id="game">
 <canvas id="world"></canvas>
 <div id="health" class="hud">❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️</div>
@@ -112,7 +116,7 @@ document.querySelector('#pause').onclick=()=>document.querySelector('#menu').sty
 document.querySelector('#resume').onclick=()=>document.querySelector('#menu').style.display='none';
 document.querySelector('#save').onclick=()=>{localStorage.setItem('blockverse08',{x:player.x,y:player.y,z:player.z,yaw:player.yaw});document.querySelector('#menu').style.display='none'};
 document.querySelector('#chat').onclick=()=>alert('Чат появится в сетевой версии.');
-function resize(){const portrait=innerHeight>innerWidth;const w=portrait?innerHeight:innerWidth,h=portrait?innerWidth:innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,200));resize();
 let previous=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-previous)/1000,.04);previous=now;
