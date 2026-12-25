@@ -44,13 +44,13 @@ export class ChunkBuildQueue {
  enqueue(x,z,priority=0){
   if(![x,z,priority].every(Number.isFinite))throw new TypeError('Invalid chunk job');
   const key=chunkKey(x,z),existing=this.pending.get(key);
-  if(existing){existing.priority=Math.max(existing.priority,priority);return existing;}
+  if(existing){existing.priority=Math.min(existing.priority,priority);return existing;}
   const job={key,x:chunkCoordinate(x),z:chunkCoordinate(z),priority,sequence:this.sequence++};
   this.pending.set(key,job);return job;
  }
  take(limit=1){
   if(!Number.isSafeInteger(limit)||limit<0)throw new RangeError('Invalid queue limit');
-  const jobs=[...this.pending.values()].sort((a,b)=>b.priority-a.priority||a.sequence-b.sequence).slice(0,limit);
+  const jobs=[...this.pending.values()].sort((a,b)=>a.priority-b.priority||a.sequence-b.sequence).slice(0,limit);
   for(const job of jobs)this.pending.delete(job.key);
   return jobs;
  }
