@@ -329,3 +329,31 @@ test('audio bus rejects invalid channel names and registrations',()=>{
  const audio=new AudioBus();assert.equal(audio.setVolume('voice',.5),false);
  assert.equal(audio.register('',()=>{}),false);assert.equal(audio.register('x',null),false);
 });
+
+test('tool durability decreases and removes a broken tool',()=>{
+ const d=new DurabilityState();d.create('wooden_pickaxe');assert.equal(d.get('wooden_pickaxe').max,TOOL_DURABILITY.wooden_pickaxe);
+ const result=d.use('wooden_pickaxe',60);assert.equal(result.broken,true);assert.equal(d.get('wooden_pickaxe'),null);
+});
+test('tool durability rejects invalid wear and supports repair',()=>{
+ const d=new DurabilityState();d.create('stone_pickaxe');assert.equal(d.use('stone_pickaxe',0).ok,false);
+ d.use('stone_pickaxe',10);assert.equal(d.repair('stone_pickaxe',5),true);
+ assert.equal(d.get('stone_pickaxe').current,127);
+});
+test('durability save restoration filters invalid records',()=>{
+ const d=new DurabilityState();d.restore([{id:'pick',max:10,current:4},{id:'bad',max:4,current:8},{id:'zero',max:3,current:0}]);
+ assert.equal(d.get('pick').current,4);assert.equal(d.get('bad'),null);assert.equal(d.get('zero'),null);
+});
+test('crafting station progression filters recipes by required station',()=>{
+ const book=[{id:'stick',station:'hand'},{id:'pick',station:'crafting_table'},{id:'smelt',station:'furnace'}];
+ assert.equal(recipesForStation(book,'hand').length,1);
+ assert.equal(recipesForStation(book,'crafting_table').length,2);
+ assert.equal(recipesForStation(book,'furnace').length,3);
+});
+test('recipe book validator detects duplicate identifiers and invalid stations',()=>{
+ const result=validateRecipeBook([{id:'a',input:{wood:1},output:{stick:2}},{id:'a',input:{},output:{},station:'anvil'}]);
+ assert.equal(result.valid,false);assert.ok(result.errors.length>=2);
+});
+test('recipe availability rejects unknown crafting stations',()=>{
+ assert.equal(recipeAvailable({station:'furnace'},'hand'),false);
+ assert.equal(recipeAvailable({station:'hand'},'unknown'),false);
+});
