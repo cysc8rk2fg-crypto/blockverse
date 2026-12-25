@@ -78,6 +78,7 @@ import {VoxelPhysics} from './js/physics.js';
 import {getBreakDuration} from './js/block-catalog.js';
 import {terrainColumn,caveAt,oreAt} from './js/worldgen.js';
 import {Inventory,RECIPES,ITEM_LABELS} from './js/inventory.js';
+import {Creature} from './js/entities.js';
 // Блокировка выделения, копирования и жестов масштабирования.
 // Усиленная блокировка системного выделения и меню копирования в мобильном Safari.
 document.addEventListener('selectionchange',()=>{
@@ -193,7 +194,7 @@ function terrainHeight(x,z){return terrainColumn(x,z).height}
 const generated=new Set();
 const removedBlocks=new Set();
 const placedBlocks=new Map();
-const SAVE_KEY='blockverse_world_v1';
+const SAVE_KEY='blockverse_world_v1';\nlet survivalClock=0;\nfunction updateSurvival(dt){if(mode!=='survival')return;survivalClock+=dt;if(survivalClock>=18){survivalClock=0;hunger=Math.max(0,hunger-1);if(hunger===0)health=Math.max(0,health-1);}}
 function generate(cx,cz){
  for(let x=cx-12;x<=cx+12;x++)for(let z=cz-12;z<=cz+12;z++){
   const col=`${x},${z}`;if(generated.has(col))continue;generated.add(col);
@@ -215,6 +216,7 @@ function generate(cx,cz){
 generate(0,0);
 const player={x:0,y:terrainHeight(0,5)+2.3,z:5,yaw:0,pitch:0,vy:0,grounded:true};
 const physics=new VoxelPhysics({blocks,key,terrainHeight});
+const creatureMeshes=[];\nconst creatureMaterial={passive:new THREE.MeshLambertMaterial({color:0xb7b7b7}),hostile:new THREE.MeshLambertMaterial({color:0x426b35})};\nconst creatureGeometry=new THREE.BoxGeometry(.8,1.25,.8);\nfunction spawnCreature(x,z,hostile=false){const y=terrainHeight(Math.round(x),Math.round(z))+2.1;const creature=new Creature({id:creatureMeshes.length,kind:hostile?'hostile':'animal',x,y,z,hostile,speed:hostile?1.55:.75,health:hostile?20:8});const mesh=new THREE.Mesh(creatureGeometry,creatureMaterial[hostile?'hostile':'passive']);mesh.position.set(x,y-.45,z);scene.add(mesh);creatureMeshes.push({creature,mesh});}\nfor(let i=0;i<7;i++)spawnCreature((i%4)*5-8,Math.floor(i/4)*7-5,false);\nfor(let i=0;i<3;i++)spawnCreature(i*6-6,-10,true);
 const held={};let selected='grass',mode='creative',health=20,hunger=20;\nconst inventory=new Inventory(36);\nfor(const type of ['grass','dirt','stone','wood','leaves'])inventory.add(type,64);
 const items=['grass','dirt','stone','wood','leaves','grass','dirt','stone','wood'];
 const icons={grass:'🟩',dirt:'🟫',stone:'⬜',wood:'🪵',leaves:'🌿'};
@@ -392,7 +394,7 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);c
 window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,200));resize();
 let previous=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-previous)/1000,.04);previous=now;
- updateBreaking(now);
+ updateBreaking(now);\n updateSurvival(dt);\n for(const entry of creatureMeshes){const damage=entry.creature.update(dt,player);entry.mesh.position.set(entry.creature.x,terrainHeight(Math.round(entry.creature.x),Math.round(entry.creature.z))+1.65+Math.sin(entry.creature.phase*5)*.04,entry.creature.z);entry.mesh.rotation.y=entry.creature.phase;if(damage)health=Math.max(0,health-damage);if(entry.creature.dead)entry.mesh.visible=false;}
  const forward={x:-Math.sin(player.yaw),z:-Math.cos(player.yaw)},right={x:Math.cos(player.yaw),z:-Math.sin(player.yaw)};let dx=0,dz=0;
  if(held.forward){dx+=forward.x;dz+=forward.z}if(held.back){dx-=forward.x;dz-=forward.z}if(held.left){dx-=right.x;dz-=right.z}if(held.right){dx+=right.x;dz+=right.z}
  const len=Math.hypot(dx,dz)||1;
@@ -406,7 +408,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-previous
  physics.updateVertical(player,dt);
  generate(Math.round(player.x/10)*10,Math.round(player.z/10)*10);
  camera.position.set(player.x,player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
- document.querySelector('#status').textContent=`Здоровье: ${health} · Голод: ${hunger}`;
+ document.querySelector('#status').textContent=`Здоровье: ${health} · Голод: ${hunger}`;\n document.querySelector('#health').textContent='❤'.repeat(Math.max(0,Math.ceil(health/2)));\n document.querySelector('#food').textContent='🍗'.repeat(Math.max(0,Math.ceil(hunger/2)));
  renderer.render(scene,camera)
 }
 requestAnimationFrame(frame);
