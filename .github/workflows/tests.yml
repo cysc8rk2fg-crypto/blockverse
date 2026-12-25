@@ -12,4 +12,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node --test tests/*.test.mjs
+      - name: Check browser module syntax
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          start = html.index('<script type="module>') if '<script type="module>' in html else html.index('<script type="module">') + len('<script type="module">')
+          end = html.index('</script>', start)
+          Path('/tmp/blockverse-inline.mjs').write_text(html[start:end], encoding='utf-8')
+          PY
+          node --check /tmp/blockverse-inline.mjs
+      - name: Run gameplay tests
+        run: node --test tests/*.test.mjs
