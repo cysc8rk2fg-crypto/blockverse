@@ -47,3 +47,24 @@ test('large frame deltas are not required for safe vertical integration',()=>{
   assert.ok(player.y>=2.3);
   assert.equal(player.grounded,true);
 });
+
+test('horizontal movement is subdivided to avoid tunnelling through thin obstacles',()=>{
+ const blocks=new Map([[key(2,1,0),{}]]);
+ const physics=new VoxelPhysics({blocks,key,terrainHeight:()=>0});
+ const player={x:0,y:2.3,z:0,vy:0,grounded:true};
+ physics.move(player,3,0);assert.ok(player.x<1.71);
+});
+test('jump reports whether takeoff was accepted',()=>{
+ const physics=new VoxelPhysics({blocks:new Map(),key,terrainHeight:()=>0});
+ const player={x:0,y:2.3,z:0,vy:0,grounded:true};
+ assert.equal(physics.jump(player),true);assert.equal(physics.jump(player),false);
+});
+test('invalid movement and vertical delta do not corrupt player state',()=>{
+ const physics=new VoxelPhysics({blocks:new Map(),key,terrainHeight:()=>0});
+ const player={x:0,y:2.3,z:0,vy:0,grounded:true};
+ physics.move(player,NaN,Infinity);physics.updateVertical(player,NaN);
+ assert.deepEqual([player.x,player.y,player.z],[0,2.3,0]);
+});
+test('physics constructor rejects missing world dependencies',()=>{
+ assert.throws(()=>new VoxelPhysics({blocks:[],key,terrainHeight:()=>0}),TypeError);
+});
