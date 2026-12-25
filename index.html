@@ -15,7 +15,7 @@ canvas{display:block;width:100%;height:100%}
 #food{top:7px;right:8px;font-size:clamp(16px,2.4vw,25px);letter-spacing:-2px;text-shadow:1px 2px #333}
 #topbuttons{position:fixed;z-index:8;top:5px;left:50%;transform:translateX(-50%);display:flex;gap:5px}
 #topbuttons button{width:43px;height:36px;border:2px solid #687789;background:#9baec7d9;color:#33465b;font-size:21px;font-weight:bold;border-radius:4px}
-#cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:white;font-size:27px;text-shadow:0 1px 5px #333;pointer-events:none;z-index:4}
+#resourcePackToast{display:none;position:fixed;z-index:60;left:50%;top:52px;transform:translateX(-50%);max-width:90vw;padding:8px 12px;border-radius:6px;background:#263747eF;color:#fff;font-size:12px;text-align:center;pointer-events:none}\n#cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:white;font-size:27px;text-shadow:0 1px 5px #333;pointer-events:none;z-index:4}
 #dpad{position:fixed;z-index:30;left:20px;bottom:75px;width:160px;height:145px;display:grid;grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,45px);gap:3px;touch-action:none;pointer-events:auto}
 #dpad button{display:flex;align-items:center;justify-content:center;border:2px solid #e5e9edcc;background:#8b9aa9dd;color:#34414b;border-radius:5px;font-size:23px;font-weight:bold;touch-action:none;pointer-events:auto}
 #dpad button.pressed{background:#e1e8ef;border-color:#fff;transform:scale(.96)}
@@ -59,8 +59,8 @@ canvas{display:block;width:100%;height:100%}
 <div id="health" class="hud">❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️</div>
 <div id="armor" class="hud">♜♜♜♜♜♜♜♜♜♜</div>
 <div id="food" class="hud">🍗🍗🍗🍗🍗🍗🍗🍗🍗🍗</div>
-<div id="topbuttons"><button id="chat" aria-label="Чат">▤</button><button id="inventoryOpen" aria-label="Инвентарь">▦</button><button id="pause" aria-label="Пауза">Ⅱ</button></div>
-<div id="cross">+</div>
+<div id="topbuttons"><button id="chat" aria-label="Чат">▤</button><button id="inventoryOpen" aria-label="Инвентарь">▦</button><button id="pause" aria-label="Пауза">Ⅱ</button><button id="resourcePackQuick" aria-label="Текстурпак">▧</button></div>
+<div id="cross">+</div><div id="resourcePackToast" role="status">Выберите текстурпак Minecraft</div>
 <div id="status">Здоровье: 20 · Голод: 20</div>
 <button id="mode">РЕЖИМ: ТВОРЧЕСТВО</button>
 <div id="dpad" aria-label="Кнопки движения">
@@ -202,7 +202,7 @@ const packTextures=new Map();
 const PACK_TEXTURE_NAMES={
  grass:['grass_block_side','grass_side','grass_block','grass_top'],
  dirt:['dirt'],stone:['stone'],wood:['oak_log','log_oak','oak_planks','planks_oak'],
- leaves:['oak_leaves','leaves_oak','leaves_normal','leaves_spruce_wip','leaves_cherry','leaves'],snow:['snow','snow_block'],
+ leaves:['leaves_oak','leaves_normal','leaves_spruce_wip','leaves_cherry','leaves'],snow:['snow','snow_block'],
  sand:['sand'],coal_ore:['coal_ore'],iron_ore:['iron_ore'],
  gold_ore:['gold_ore'],diamond_ore:['diamond_ore']
 };
@@ -213,7 +213,7 @@ function applyPackMaterial(type){
 async function installResourcePack(file){
  const status=document.querySelector('#resourcePackStatus');
  if(!file){status.textContent='Файл не выбран';return;}
- status.textContent='Чтение текстурпака…';
+ status.textContent='Чтение текстурпака…';\n const toast=document.querySelector('#resourcePackToast');toast.textContent='Чтение текстурпака…';toast.style.display='block';
  try{
   const zip=await JSZip.loadAsync(file);
   const allFiles=Object.values(zip.files).filter(entry=>!entry.dir&&/\.(png|jpe?g)$/i.test(entry.name));
@@ -237,10 +237,10 @@ async function installResourcePack(file){
   for(const type of found.keys())applyPackMaterial(type);
   for(const mesh of objects)applyPackMaterial(mesh.userData.type);
   const itemCount=allFiles.filter(entry=>/textures\/items\//i.test(entry.name)).length;
-  status.textContent=packName+': блоков '+found.size+', текстур предметов в паке '+itemCount+'. Применены поддерживаемые текстуры блоков.';
- }catch(error){status.textContent='Ошибка текстурпака: '+(error?.message||'не удалось прочитать архив');}
+  status.textContent=packName+': блоков '+found.size+', текстур предметов в паке '+itemCount+'. Применены поддерживаемые текстуры блоков.';\n  toast.textContent='Установлен '+packName+': применено текстур блоков '+found.size;
+ }catch(error){status.textContent='Ошибка текстурпака: '+(error?.message||'не удалось прочитать архив');toast.textContent=status.textContent;}
 }
-document.querySelector('#resourcePack').addEventListener('click',()=>document.querySelector('#resourcePackFile').click());
+document.querySelector('#resourcePack').addEventListener('click',()=>document.querySelector('#resourcePackFile').click());\ndocument.querySelector('#resourcePackQuick').addEventListener('click',()=>document.querySelector('#resourcePackFile').click());
 document.querySelector('#resourcePackFile').addEventListener('change',event=>installResourcePack(event.target.files?.[0]));
 function materialFor(type){if(mats[type])return mats[type];let hash=0;for(let i=0;i<type.length;i++)hash=(hash*31+type.charCodeAt(i))|0;const color=new THREE.Color().setHSL((Math.abs(hash)%360)/360,.28,.48);mats[type]=new THREE.MeshLambertMaterial({color});return mats[type];}
 function addBlock(x,y,z,type='grass'){const id=key(x,y,z);if(blocks.has(id)||removedBlocks.has(id))return;const m=new THREE.Mesh(blockGeo,materialFor(type));m.position.set(x,y,z);m.userData={x,y,z,type};scene.add(m);blocks.set(id,m);objects.push(m)}
