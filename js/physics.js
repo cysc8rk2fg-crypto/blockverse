@@ -39,25 +39,38 @@ export class VoxelPhysics {
   }
 
   groundY(x, z) {
-    // The terrain surface is the top face of the highest ground block.
     return this.terrainHeight(Math.round(x), Math.round(z)) + 2.3;
   }
 
-  move(player, dx, dz) {
-    // Resolve axes separately so the player can slide along walls.
-    const nx = player.x + dx;
-    if (!this.collides(nx, player.y, player.z)) player.x = nx;
-    const nz = player.z + dz;
-    if (!this.collides(player.x, player.y, nz)) player.z = nz;
-
-    // Follow gentle terrain rises only when the destination body is clear.
-    const targetFloor = this.groundY(player.x, player.z);
-    if (player.y < targetFloor && targetFloor - player.y <= 1.05 &&
-        !this.collides(player.x, targetFloor, player.z)) {
-      player.y = targetFloor;
-      player.vy = 0;
-      player.grounded = true;
+  tryHorizontalStep(player, x, z) {
+    const currentFloor = this.groundY(player.x, player.z);
+    const targetFloor = this.groundY(x, z);
+    const stepUp = targetFloor - currentFloor;
+    // Step up onto terrain only when the rise is modest and the body is clear.
+    if (player.grounded && stepUp > 0 && stepUp <= 1.05) {
+      if (!this.collides(x, targetFloor, z)) {
+        player.x = x;
+        player.z = z;
+        player.y = targetFloor;
+        player.vy = 0;
+        return true;
+      }
     }
+    if (!this.collides(x, player.y, z)) {
+      player.x = x;
+      player.z = z;
+      return true;
+    }
+    return false;
+  }
+
+  move(player, dx, dz) {
+    // Resolve each axis independently and permit small terrain steps.
+    if (dx) this.tryHorizontalStep(player, player.x + dx, player.z);
+    if (dz) this.tryHorizontalStep(player, player.x, player.z + dz);
+    const floor = this.groundY(player.x, player.z);
+    if (player.grounded && player.y < floor && floor - player.y <= 1.05 &&
+        !this.collides(player.x, floor, player.z)) player.y = floor;
   }
 
   updateVertical(player, dt) {
@@ -65,22 +78,17 @@ export class VoxelPhysics {
     const oldY = player.y;
     player.vy -= this.gravity * dt;
     const nextY = oldY + player.vy * dt;
-
-    // Land on the terrain surface when descending through it.
     if (player.vy <= 0 && nextY <= floor) {
       player.y = floor;
       player.vy = 0;
       player.grounded = true;
       return;
     }
-
     if (!this.collides(player.x, nextY, player.z)) {
       player.y = nextY;
       player.grounded = false;
       return;
     }
-
-    // A block above or below stopped vertical movement.
     player.vy = 0;
     if (nextY < oldY) player.grounded = true;
   }
