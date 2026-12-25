@@ -189,7 +189,7 @@ function showCracks(hit,progress){
  crackOverlay=plane;crackTarget=mesh;crackStage=stage;
 }
 const key=(x,y,z)=>`${x},${y},${z}`;
-function addBlock(x,y,z,type='grass'){const id=key(x,y,z);if(blocks.has(id)||removedBlocks.has(id))return;const m=new THREE.Mesh(blockGeo,mats[type]);m.position.set(x,y,z);m.userData={x,y,z,type};scene.add(m);blocks.set(id,m);objects.push(m)}
+function materialFor(type){if(mats[type])return mats[type];let hash=0;for(let i=0;i<type.length;i++)hash=(hash*31+type.charCodeAt(i))|0;const color=new THREE.Color().setHSL((Math.abs(hash)%360)/360,.28,.48);mats[type]=new THREE.MeshLambertMaterial({color});return mats[type];}\nfunction addBlock(x,y,z,type='grass'){const id=key(x,y,z);if(blocks.has(id)||removedBlocks.has(id))return;const m=new THREE.Mesh(blockGeo,materialFor(type));m.position.set(x,y,z);m.userData={x,y,z,type};scene.add(m);blocks.set(id,m);objects.push(m)}
 function terrainHeight(x,z){return terrainColumn(x,z).height}
 const generated=new Set();
 const removedBlocks=new Set();
