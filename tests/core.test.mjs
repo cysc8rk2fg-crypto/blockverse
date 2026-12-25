@@ -57,3 +57,28 @@ test('render distance uses a circular radius and rejects invalid values',()=>{
  assert.equal(withinRenderDistance(4,4,0,0,5),false);
  assert.equal(withinRenderDistance(0,0,0,0,-1),false);
 });
+
+test('inventory restore sanitizes invalid and oversized saved stacks',()=>{
+ const inv=new Inventory(3,8);
+ inv.restore([['wood',99],['stone',0],['dirt',2],['bad',-1],['iron',3]]);
+ assert.equal(inv.count('wood'),8);
+ assert.equal(inv.count('dirt'),2);
+ assert.equal(inv.count('stone'),0);
+ assert.equal(inv.count('bad'),0);
+ assert.equal(inv.count('iron'),3);
+});
+test('creature damage rejects invalid hits and cannot damage a dead creature',()=>{
+ const mob=new Creature({id:3,kind:'test',x:0,y:0,z:0,health:5});
+ assert.equal(mob.damage(-3),false);
+ assert.equal(mob.damage(Number.NaN),false);
+ assert.equal(mob.damage(5),true);
+ assert.equal(mob.damage(1),false);
+ assert.equal(mob.health,0);
+});
+test('passive creature returns toward its home after wandering away',()=>{
+ const mob=new Creature({id:4,kind:'animal',x:0,y:0,z:0,speed:2,hostile:false});
+ mob.x=8;
+ const before=mob.x;
+ mob.update(.1,{x:100,y:0,z:100});
+ assert.ok(mob.x<before);
+});
