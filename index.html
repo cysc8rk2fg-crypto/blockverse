@@ -90,6 +90,55 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x65734d,2));
 const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(20,35,10);scene.add(sun);
 const mats={grass:new THREE.MeshLambertMaterial({color:0x65a84b}),dirt:new THREE.MeshLambertMaterial({color:0x80502f}),stone:new THREE.MeshLambertMaterial({color:0x858585}),wood:new THREE.MeshLambertMaterial({color:0x98602f}),leaves:new THREE.MeshLambertMaterial({color:0x347d43})};
 const blockGeo=new THREE.BoxGeometry(1,1,1),blocks=new Map(),objects=[];
+const crackTextures=[];
+function makeCrackTexture(stage){
+ const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;
+ const ctx=canvas.getContext('2d');
+ ctx.clearRect(0,0,128,128);
+ ctx.strokeStyle='#171717';ctx.lineWidth=2.8;ctx.lineCap='round';ctx.lineJoin='round';
+ const paths=[
+  [[64,64],[52,48],[55,31],[43,18]],
+  [[64,64],[78,49],[76,31],[91,17]],
+  [[64,64],[48,75],[32,76],[18,96]],
+  [[64,64],[78,78],[92,79],[108,101]],
+  [[52,48],[37,44],[27,31]],
+  [[78,49],[94,43],[103,30]],
+  [[48,75],[43,94],[30,108]],
+  [[78,78],[84,98],[100,111]],
+  [[55,31],[48,17],[53,7]],
+  [[76,31],[72,15],[81,6]],
+  [[32,76],[17,69],[8,76]],
+  [[92,79],[109,70],[120,78]]
+ ];
+ const count=stage===0?2:stage===1?4:stage===2?8:12;
+ for(let i=0;i<count;i++){
+  const p=paths[i];ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);
+  for(let j=1;j<p.length;j++)ctx.lineTo(p[j][0],p[j][1]);
+  ctx.stroke();
+ }
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+ texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;
+ return texture;
+}
+for(let stage=0;stage<4;stage++)crackTextures.push(makeCrackTexture(stage));
+let crackOverlay=null,crackStage=-1;
+function clearCrackOverlay(){
+ if(crackOverlay){scene.remove(crackOverlay);crackOverlay=null;}
+ crackStage=-1;
+}
+function showCracks(mesh,progress){
+ const stage=Math.min(3,Math.floor(progress*4));
+ if(crackOverlay&&crackOverlay.userData.target!==mesh)clearCrackOverlay();
+ if(!crackOverlay){
+  const materials=Array.from({length:6},()=>new THREE.MeshBasicMaterial({map:crackTextures[stage],transparent:true,opacity:.9,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
+  crackOverlay=new THREE.Mesh(new THREE.BoxGeometry(1.006,1.006,1.006),materials);
+  crackOverlay.userData.target=mesh;crackOverlay.renderOrder=3;scene.add(crackOverlay);
+  crackOverlay.position.copy(mesh.position);crackStage=stage;
+ }else if(stage!==crackStage){
+  for(const material of crackOverlay.material)material.map=crackTextures[stage];
+  crackStage=stage;
+ }
+}
 const key=(x,y,z)=>`${x},${y},${z}`;
 function addBlock(x,y,z,type='grass'){const id=key(x,y,z);if(blocks.has(id)||removedBlocks.has(id))return;const m=new THREE.Mesh(blockGeo,mats[type]);m.position.set(x,y,z);m.userData={x,y,z,type};scene.add(m);blocks.set(id,m);objects.push(m)}
 function terrainHeight(x,z){return Math.floor(1+Math.sin(x*.13)*1.1+Math.cos(z*.12)*.9)}
@@ -136,6 +185,7 @@ function blockBreakDuration(type){
 }
 function stopBreaking(){
  breaking=false;breakStarted=0;breakKey='';breakMesh=null;
+ clearCrackOverlay();
  breakButton.textContent='УДАР';
 }
 breakButton.addEventListener('pointerdown',e=>{
@@ -148,14 +198,15 @@ for(const ev of ['pointerup','pointercancel','lostpointercapture'])breakButton.a
 function updateBreaking(now){
  if(!breaking)return;
  const hit=targeted();
- if(!hit||hit.distance>7){breakKey='';breakMesh=null;breakStarted=now;breakButton.textContent='ЛОМАТЬ 0%';return;}
+ if(!hit||hit.distance>7){breakKey='';breakMesh=null;breakStarted=now;clearCrackOverlay();breakButton.textContent='ЛОМАТЬ 0%';return;}
  const mesh=hit.object;
  const id=key(mesh.userData.x,mesh.userData.y,mesh.userData.z);
- if(id!==breakKey){breakKey=id;breakMesh=mesh;breakStarted=now;}
+ if(id!==breakKey){breakKey=id;breakMesh=mesh;breakStarted=now;clearCrackOverlay();}
  const duration=blockBreakDuration(mesh.userData.type);
  const progress=Math.min(1,(now-breakStarted)/duration);
+ showCracks(mesh,progress);
  breakButton.textContent='ЛОМАТЬ '+Math.floor(progress*100)+'%';
- if(progress>=1){removeBlock(mesh);breakKey='';breakMesh=null;breakStarted=now;breakButton.textContent='ЛОМАТЬ 0%';}
+ if(progress>=1){clearCrackOverlay();removeBlock(mesh);breakKey='';breakMesh=null;breakStarted=now;breakButton.textContent='УДАР';}
 }
 function placeTarget(){const h=targeted();if(!h||h.distance>7)return;const p=h.object.position.clone().add(h.face.normal);const x=Math.round(p.x),y=Math.round(p.y),z=Math.round(p.z);if(Math.abs(x-player.x)<1&&Math.abs(z-player.z)<1&&Math.abs(y-player.y)<2)return;const id=key(x,y,z);if(blocks.has(id))return;addBlock(x,y,z,selected);removedBlocks.delete(id);placedBlocks.set(id,{x,y,z,type:selected})}
 function bindGameAction(id,action){
