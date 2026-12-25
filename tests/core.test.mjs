@@ -7,6 +7,7 @@ import {Creature} from '../js/entities.js';
 import {chunkCoordinate,chunkKey,withinRenderDistance} from '../js/chunks.js';
 import {hash2D,surfaceBlock,treeAt,chunkHeightRange} from '../js/worldgen.js';
 import {createSaveSnapshot,parseSaveSnapshot,SAVE_VERSION} from '../js/save.js';
+import {getBlockDrops,collectDrops} from '../js/drops.js';
 
 test('block catalogue exposes 234 unique block ids',()=>{
  assert.equal(BLOCK_CATALOG.length,234);
@@ -149,4 +150,28 @@ test('creature healing only affects living creatures with positive values',()=>{
  const mob=new Creature({id:2,kind:'test',x:0,y:0,z:0,health:5});
  assert.equal(mob.heal(-1),false);assert.equal(mob.heal(2),true);assert.equal(mob.health,7);
  mob.damage(99);assert.equal(mob.heal(1),false);
+});
+
+test('block drops distinguish stone and ore resources',()=>{
+ assert.deepEqual(getBlockDrops('stone'),[{id:'cobblestone',count:1}]);
+ assert.deepEqual(getBlockDrops('coal_ore'),[{id:'coal',count:1}]);
+ assert.deepEqual(getBlockDrops('diamond_ore'),[{id:'diamond',count:1}]);
+ assert.deepEqual(getBlockDrops('wood'),[{id:'wood',count:1}]);
+});
+test('leaf drops are deterministic for the same block seed',()=>{
+ assert.deepEqual(getBlockDrops('leaves',123),getBlockDrops('leaves',123));
+});
+test('drop collection is atomic when inventory is full',()=>{
+ const inv=new Inventory(1,4);inv.add('wood',4);
+ assert.equal(collectDrops(inv,[{id:'coal',count:1}]),false);
+ assert.equal(inv.count('wood'),4);assert.equal(inv.count('coal'),0);
+});
+test('drop collection merges resources into existing stacks',()=>{
+ const inv=new Inventory(2,8);inv.add('coal',2);
+ assert.equal(collectDrops(inv,[{id:'coal',count:3},{id:'iron',count:1}]),true);
+ assert.equal(inv.count('coal'),5);assert.equal(inv.count('iron'),1);
+});
+test('drop collection rejects malformed drop data without mutation',()=>{
+ const inv=new Inventory();assert.equal(collectDrops(inv,[{id:'wood',count:1},{id:'stone',count:-1}]),false);
+ assert.equal(inv.usedSlots,0);
 });
