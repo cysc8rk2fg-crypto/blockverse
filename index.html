@@ -115,17 +115,20 @@ function removeBlock(mesh){
 let breaking=false,breakStarted=0,breakKey='',breakMesh=null;
 const breakButton=document.querySelector('#break');
 function blockBreakDuration(type){
- return type==='wood'?1800:type==='stone'?1500:type==='leaves'?350:650;
+ // Более медленное разрушение, ближе к Minecraft PE без инструмента.
+ return type==='wood'?3000:type==='stone'?5000:type==='leaves'?700:1000;
 }
 function stopBreaking(){
  breaking=false;breakStarted=0;breakKey='';breakMesh=null;
  breakButton.textContent='УДАР';
 }
 breakButton.addEventListener('pointerdown',e=>{
- e.preventDefault();breaking=true;breakStarted=performance.now();breakKey='';breakMesh=null;
+ e.preventDefault();
+ try{breakButton.setPointerCapture(e.pointerId)}catch(_){}
+ breaking=true;breakStarted=performance.now();breakKey='';breakMesh=null;
  breakButton.textContent='ЛОМАТЬ 0%';
 },{passive:false});
-for(const ev of ['pointerup','pointercancel','pointerleave'])breakButton.addEventListener(ev,stopBreaking);
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])breakButton.addEventListener(ev,stopBreaking);
 function updateBreaking(now){
  if(!breaking)return;
  const hit=targeted();
