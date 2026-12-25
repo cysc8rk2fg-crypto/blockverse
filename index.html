@@ -157,7 +157,15 @@ function bindGameAction(id,action){
 }
 bindGameAction('#place',placeTarget);
 bindGameAction('#jump',()=>physics.jump(player));
-document.querySelectorAll('[data-move]').forEach(b=>{const k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();held[k]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>held[k]=false))});
+document.querySelectorAll('[data-move]').forEach(b=>{
+ const k=b.dataset.move;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();held[k]=true;try{b.setPointerCapture(e.pointerId)}catch(_){}},{passive:false});
+ const stop=e=>{held[k]=false;};
+ ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,stop));
+});
+window.addEventListener('pointerup',()=>{for(const k of Object.keys(held))held[k]=false});
+window.addEventListener('pointercancel',()=>{for(const k of Object.keys(held))held[k]=false});
+window.addEventListener('blur',()=>{for(const k of Object.keys(held))held[k]=false});
 let look=false,lastX=0,lastY=0;
 canvas.addEventListener('pointerdown',e=>{look=true;lastX=e.clientX;lastY=e.clientY});
 canvas.addEventListener('pointermove',e=>{
