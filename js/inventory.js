@@ -85,4 +85,4 @@ export class Inventory {
   }
  }
 }
-export const ITEM_LABELS=Object.freeze({grass:'Трава',dirt:'Земля',stone:'Камень',wood:'Древесина',leaves:'Листва',planks:'Доски',stick:'Палка',coal:'Уголь',cobblestone:'Булыжник',torch:'Факел',furnace:'Печь',chest:'Сундук',crafting_table:'Верстак',wooden_pickaxe:'Деревянная кирка',stone_pickaxe:'Каменная кирка',wooden_sword:'Деревянный меч',wheat:'Пшеница',bread:'Хлеб',sand:'Песок',iron_ore:'Железная руда',gold_ore:'Золотая руда',diamond_ore:'Алмазная руда',rotten_flesh:'Гнилая плоть',leather:'Кожа'});
+export const ITEM_LABELS=Object.freeze({grass:'Трава',dirt:'Земля',stone:'Камень',wood:'Древесина',leaves:'Листва',planks:'Доски',stick:'Палка',coal:'Уголь',cobblestone:'Булыжник',torch:'Факел',furnace:'Печь',chest:'Сундук',crafting_table:'Верстак',wooden_pickaxe:'Деревянная кирка',stone_pickaxe:'Каменная кирка',wooden_sword:'Деревянный меч',wheat:'Пшеница',bread:'Хлеб',sand:'Песок',iron_ore:'Железная руда',gold_ore:'Золотая руда',diamond_ore:'Алмазная руда',raw_iron:'Необработанное железо',raw_gold:'Необработанное золото',diamond:'Алмаз',sapling:'Саженец',rotten_flesh:'Гнилая плоть',leather:'Кожа'});
