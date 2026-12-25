@@ -5,7 +5,8 @@ export function canPlaceBlock({x,y,z,type,player,blocks,key,physics,maxDistance=
  const bx=Math.round(x),by=Math.round(y),bz=Math.round(z);
  if(Math.hypot(bx-player.x,by-player.y,bz-player.z)>maxDistance)return false;
  if(blocks.has(key(bx,by,bz)))return false;
- if(physics&&typeof physics.collides==='function'&&physics.collides(player.x,player.y,player.z,bx,by,bz))return false;
+ const feet=player.y-1.8;
+ if(Math.abs(bx-player.x)<.8&&Math.abs(bz-player.z)<.8&&by+.5>feet&&by-.5<player.y)return false;
  return true;
 }
 export function placementTarget(hit){
