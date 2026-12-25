@@ -84,6 +84,7 @@ import {Inventory,RECIPES,ITEM_LABELS} from './js/inventory.js';
 import {Creature} from './js/entities.js';
 import {chunkCoordinate,withinRenderDistance} from './js/chunks.js';
 import {createSaveSnapshot,parseSaveSnapshot} from './js/save.js';
+import {getBlockDrops,collectDrops} from './js/drops.js';
 // Блокировка выделения, копирования и жестов масштабирования.
 // Усиленная блокировка системного выделения и меню копирования в мобильном Safari.
 document.addEventListener('selectionchange',()=>{
@@ -323,7 +324,7 @@ function updateBreaking(now){
  const progress=Math.min(1,(now-breakStarted)/duration);
  showCracks(hit,progress);
  breakButton.textContent='ЛОМАТЬ '+Math.floor(progress*100)+'%';
- if(progress>=1){clearCrackOverlay();const drop=mesh.userData.type==='stone'?'cobblestone':mesh.userData.type;const collected=mode==='creative'||inventory.add(drop,1)===1;if(collected){refreshHotbar();removeBlock(mesh);if(mode==='survival'&&inventoryPanel.style.display==='block')renderInventory();}else{breakButton.textContent='ИНВЕНТАРЬ ПОЛОН';}breakKey='';breakMesh=null;breakStarted=now;}
+ if(progress>=1){clearCrackOverlay();const drops=getBlockDrops(mesh.userData.type,(mesh.userData.x*73856093)^(mesh.userData.y*19349663)^(mesh.userData.z*83492791));const collected=mode==='creative'||collectDrops(inventory,drops);if(collected){refreshHotbar();removeBlock(mesh);if(mode==='survival'&&inventoryPanel.style.display==='block')renderInventory();}else{breakButton.textContent='ИНВЕНТАРЬ ПОЛОН';}breakKey='';breakMesh=null;breakStarted=now;}
 }
 function placeTarget(){const h=targeted();if(!h||h.distance>7)return;const p=h.object.position.clone().add(h.face.normal);const x=Math.round(p.x),y=Math.round(p.y),z=Math.round(p.z);const id=key(x,y,z);if(blocks.has(id)||physics.collides(x,player.y,z))return;if(mode==='survival'&&!inventory.remove(selected,1))return;addBlock(x,y,z,selected);removedBlocks.delete(id);placedBlocks.set(id,{x,y,z,type:selected});refreshHotbar()}
 function bindGameAction(id,action){
