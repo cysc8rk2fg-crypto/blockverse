@@ -86,6 +86,9 @@ const key=(x,y,z)=>`${x},${y},${z}`;
 function addBlock(x,y,z,type='grass'){const id=key(x,y,z);if(blocks.has(id))return;const m=new THREE.Mesh(blockGeo,mats[type]);m.position.set(x,y,z);m.userData={x,y,z,type};scene.add(m);blocks.set(id,m);objects.push(m)}
 function terrainHeight(x,z){return Math.floor(1+Math.sin(x*.13)*1.1+Math.cos(z*.12)*.9)}
 const generated=new Set();
+const removedBlocks=new Set();
+const placedBlocks=new Map();
+const SAVE_KEY='blockverse_world_v1';
 function generate(cx,cz){
  for(let x=cx-12;x<=cx+12;x++)for(let z=cz-12;z<=cz+12;z++){
   const col=`${x},${z}`;if(generated.has(col))continue;generated.add(col);
@@ -110,9 +113,12 @@ items.forEach((type,i)=>{const b=document.createElement('button');b.className='s
 const ray=new THREE.Raycaster();
 function targeted(){ray.setFromCamera(new THREE.Vector2(0,0),camera);return ray.intersectObjects(objects,false)[0]}
 function removeBlock(mesh){
+ const id=key(mesh.userData.x,mesh.userData.y,mesh.userData.z);
  scene.remove(mesh);
- blocks.delete(key(mesh.userData.x,mesh.userData.y,mesh.userData.z));
+ blocks.delete(id);
  const i=objects.indexOf(mesh);if(i>=0)objects.splice(i,1);
+ removedBlocks.add(id);
+ placedBlocks.delete(id);
 }
 let breaking=false,breakStarted=0,breakKey='',breakMesh=null;
 const breakButton=document.querySelector('#break');
@@ -143,7 +149,7 @@ function updateBreaking(now){
  breakButton.textContent='ЛОМАТЬ '+Math.floor(progress*100)+'%';
  if(progress>=1){removeBlock(mesh);breakKey='';breakMesh=null;breakStarted=now;breakButton.textContent='ЛОМАТЬ 0%';}
 }
-function placeTarget(){const h=targeted();if(!h||h.distance>7)return;const p=h.object.position.clone().add(h.face.normal);const x=Math.round(p.x),y=Math.round(p.y),z=Math.round(p.z);if(Math.abs(x-player.x)<1&&Math.abs(z-player.z)<1&&Math.abs(y-player.y)<2)return;addBlock(x,y,z,selected)}
+function placeTarget(){const h=targeted();if(!h||h.distance>7)return;const p=h.object.position.clone().add(h.face.normal);const x=Math.round(p.x),y=Math.round(p.y),z=Math.round(p.z);if(Math.abs(x-player.x)<1&&Math.abs(z-player.z)<1&&Math.abs(y-player.y)<2)return;const id=key(x,y,z);if(blocks.has(id))return;addBlock(x,y,z,selected);removedBlocks.delete(id);placedBlocks.set(id,{x,y,z,type:selected})}
 function bindGameAction(id,action){
  const button=document.querySelector(id);
  button.addEventListener('pointerdown',e=>{e.preventDefault();action()},{passive:false});
@@ -168,7 +174,35 @@ canvas.addEventListener('pointermove',e=>{
 document.querySelector('#mode').onclick=e=>{mode=mode==='creative'?'survival':'creative';e.target.textContent='РЕЖИМ: '+(mode==='creative'?'ТВОРЧЕСТВО':'ВЫЖИВАНИЕ')};
 document.querySelector('#pause').onclick=()=>document.querySelector('#menu').style.display='flex';
 document.querySelector('#resume').onclick=()=>document.querySelector('#menu').style.display='none';
-document.querySelector('#save').onclick=()=>{localStorage.setItem('blockverse08',{x:player.x,y:player.y,z:player.z,yaw:player.yaw});document.querySelector('#menu').style.display='none'};
+function saveWorld(showMessage=true){
+ const data={version:1,player:{x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch},mode,health,hunger,removed:[...removedBlocks],placed:[...placedBlocks.values()],savedAt:Date.now()};
+ try{
+  localStorage.setItem(SAVE_KEY,JSON.stringify(data));
+  if(showMessage){const b=document.querySelector('#save');b.textContent='Сохранено';setTimeout(()=>b.textContent='Сохранить',1400);}
+  return true;
+ }catch(error){
+  if(showMessage)alert('Не удалось сохранить мир. Возможно, память браузера заполнена.');
+  return false;
+ }
+}
+function loadWorld(){
+ try{
+  const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
+  const data=JSON.parse(raw);if(!data||data.version!==1)return;
+  for(const id of data.removed||[]){const mesh=blocks.get(id);if(mesh){scene.remove(mesh);blocks.delete(id);const i=objects.indexOf(mesh);if(i>=0)objects.splice(i,1);}removedBlocks.add(id);}
+  for(const item of data.placed||[]){if(!item||!Number.isFinite(item.x)||!Number.isFinite(item.y)||!Number.isFinite(item.z)||!mats[item.type])continue;addBlock(item.x,item.y,item.z,item.type);placedBlocks.set(key(item.x,item.y,item.z),item);}
+  if(data.player&&[data.player.x,data.player.y,data.player.z,data.player.yaw].every(Number.isFinite)){
+   Object.assign(player,data.player);player.vy=0;player.grounded=true;
+  }
+  if(data.mode==='survival'||data.mode==='creative'){mode=data.mode;document.querySelector('#mode').textContent='РЕЖИМ: '+(mode==='creative'?'ТВОРЧЕСТВО':'ВЫЖИВАНИЕ');}
+  if(Number.isFinite(data.health))health=Math.max(0,Math.min(20,data.health));
+  if(Number.isFinite(data.hunger))hunger=Math.max(0,Math.min(20,data.hunger));
+ }catch(error){console.warn('BLOCKVERSE save could not be loaded',error);}
+}
+loadWorld();
+document.querySelector('#save').onclick=()=>{if(saveWorld())document.querySelector('#menu').style.display='none';};
+window.addEventListener('pagehide',()=>saveWorld(false));
+
 document.querySelector('#chat').onclick=()=>alert('Чат появится в сетевой версии.');
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,200));resize();
