@@ -67,6 +67,7 @@ canvas{display:block;width:100%;height:100%}
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {VoxelPhysics} from './js/physics.js';
+import {getBreakDuration} from './js/block-catalog.js';
 // Блокировка выделения, копирования и жестов масштабирования.
 // Усиленная блокировка системного выделения и меню копирования в мобильном Safari.
 document.addEventListener('selectionchange',()=>{
@@ -217,8 +218,8 @@ function removeBlock(mesh){
 let breaking=false,breakStarted=0,breakKey='',breakMesh=null;
 const breakButton=document.querySelector('#break');
 function blockBreakDuration(type){
- // Более медленное разрушение, ближе к Minecraft PE без инструмента.
- return type==='wood'?3000:type==='stone'?5000:type==='leaves'?700:1000;
+ // Durations come from the shared block catalogue, not a one-off UI switch.
+ return getBreakDuration(type,1);
 }
 function stopBreaking(){
  breaking=false;breakStarted=0;breakKey='';breakMesh=null;
