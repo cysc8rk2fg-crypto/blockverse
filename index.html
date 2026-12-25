@@ -439,6 +439,7 @@ document.querySelector('#chat').onclick=()=>{renderInventory();inventoryPanel.st
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,200));resize();
 let previous=performance.now();
+let autoSaveClock=0;
 let worldTime=0;
 const DAY_LENGTH=720;
 function updateDayNight(dt){worldTime=(worldTime+dt)%DAY_LENGTH;const phase=worldTime/DAY_LENGTH*Math.PI*2;const daylight=Math.max(.08,Math.sin(phase-Math.PI/2)*.5+.5);sun.intensity=.12+daylight*1.9;scene.background.setRGB(.035+daylight*.5,.055+daylight*.68,.12+daylight*.82);scene.fog.color.copy(scene.background);}
@@ -449,6 +450,8 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-previous
  if(deathShown){document.querySelector('#health').textContent='';document.querySelector('#food').textContent='';renderer.render(scene,camera);return;}
  updateBreaking(now);
  updateSurvival(dt);
+ autoSaveClock+=dt;
+ if(autoSaveClock>=30){autoSaveClock=0;saveWorld(false);}
  updateDayNight(dt);
  for(const entry of creatureMeshes){const damage=entry.creature.update(dt,player);entry.mesh.position.set(entry.creature.x,terrainHeight(Math.round(entry.creature.x),Math.round(entry.creature.z))+1.65+Math.sin(entry.creature.phase*5)*.04,entry.creature.z);entry.mesh.rotation.y=entry.creature.phase;if(damage)health=Math.max(0,health-damage);if(entry.creature.dead)entry.mesh.visible=false;}
  const forward={x:-Math.sin(player.yaw),z:-Math.cos(player.yaw)},right={x:Math.cos(player.yaw),z:-Math.sin(player.yaw)};let dx=0,dz=0;
