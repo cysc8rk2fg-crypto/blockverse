@@ -17,7 +17,8 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           html = Path("index.html").read_text(encoding="utf-8")
-          start = html.index('<script type="module>') if '<script type="module>' in html else html.index('<script type="module">') + len('<script type="module">')
+          marker = '<script type="module">'
+          start = html.index(marker) + len(marker)
           end = html.index('</script>', start)
           Path('/tmp/blockverse-inline.mjs').write_text(html[start:end], encoding='utf-8')
           PY
