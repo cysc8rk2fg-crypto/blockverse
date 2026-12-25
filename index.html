@@ -77,6 +77,7 @@ canvas{display:block;width:100%;height:100%}
 </div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {christmasTextures} from './js/christmas-pack.js';
 import JSZip from 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm';
 import {VoxelPhysics} from './js/physics.js';
 import {getBreakDuration} from './js/block-catalog.js';
@@ -243,7 +244,20 @@ async function installResourcePack(file){
 document.querySelector('#resourcePack').addEventListener('click',()=>document.querySelector('#resourcePackFile').click());\ndocument.querySelector('#resourcePackQuick').addEventListener('click',()=>document.querySelector('#resourcePackFile').click());
 document.querySelector('#resourcePackFile').addEventListener('change',event=>installResourcePack(event.target.files?.[0]));
 function materialFor(type){if(mats[type])return mats[type];let hash=0;for(let i=0;i<type.length;i++)hash=(hash*31+type.charCodeAt(i))|0;const color=new THREE.Color().setHSL((Math.abs(hash)%360)/360,.28,.48);mats[type]=new THREE.MeshLambertMaterial({color});return mats[type];}
-function addBlock(x,y,z,type='grass'){const id=key(x,y,z);if(blocks.has(id)||removedBlocks.has(id))return;const m=new THREE.Mesh(blockGeo,materialFor(type));m.position.set(x,y,z);m.userData={x,y,z,type};scene.add(m);blocks.set(id,m);objects.push(m)}
+let christmasGrassSide=null,christmasLeaves=null;
+function blockMaterial(type){
+ if(type==='grass'&&christmasGrassSide)return [christmasGrassSide,christmasGrassSide,materialFor('grass'),materialFor('dirt'),christmasGrassSide,christmasGrassSide];
+ if(type==='leaves'&&christmasLeaves)return christmasLeaves;
+ return materialFor(type);
+}
+function applyBundledChristmasPack(){
+ const loader=new THREE.TextureLoader();
+ const configure=texture=>{texture.colorSpace=THREE.SRGBColorSpace;texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestMipmapLinearFilter;texture.generateMipmaps=true;};
+ loader.load(christmasTextures.grassSide,texture=>{configure(texture);christmasGrassSide=new THREE.MeshLambertMaterial({map:texture});for(const mesh of objects)if(mesh.userData.type==='grass')mesh.material=blockMaterial('grass');});
+ loader.load(christmasTextures.leaves,texture=>{configure(texture);christmasLeaves=new THREE.MeshLambertMaterial({map:texture,transparent:true,alphaTest:.35,side:THREE.DoubleSide});for(const mesh of objects)if(mesh.userData.type==='leaves')mesh.material=christmasLeaves;});
+ const status=document.querySelector('#resourcePackStatus');if(status)status.textContent='Christmas Pack подключён автоматически (трава, листва и растения).';
+}
+function addBlock(x,y,z,type='grass'){const id=key(x,y,z);if(blocks.has(id)||removedBlocks.has(id))return;const m=new THREE.Mesh(blockGeo,blockMaterial(type));m.position.set(x,y,z);m.userData={x,y,z,type};scene.add(m);blocks.set(id,m);objects.push(m)}
 function terrainHeight(x,z){return terrainColumn(x,z).height}
 const generated=new Set();
 const generatedChunks=new Set();
@@ -466,6 +480,7 @@ document.querySelector('#resume').onclick=()=>setPaused(false);
 function saveWorld(){return false;}
 function loadWorld(){return false;}
 updateWorldChunks(true);
+applyBundledChristmasPack();
 refreshHotbar();
 document.querySelector('#save').onclick=()=>{document.querySelector('#menu').style.display='none';};
 
