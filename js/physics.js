@@ -48,7 +48,7 @@ export class VoxelPhysics {
   updateVertical(player, dt) {
     player.vy -= this.gravity * dt;
     const nextY = player.y + player.vy * dt;
-    const floor = this.terrainHeight(Math.round(player.x), Math.round(player.z)) + 2;
+    const floor = this.terrainHeight(Math.round(player.x), Math.round(player.z)) + 2.3;
     if (nextY <= floor) {
       player.y = floor;
       player.vy = 0;
@@ -60,7 +60,7 @@ export class VoxelPhysics {
   }
 
   jump(player) {
-    const floor = this.terrainHeight(Math.round(player.x), Math.round(player.z)) + 2;
+    const floor = this.terrainHeight(Math.round(player.x), Math.round(player.z)) + 2.3;
     if (player.y <= floor + .05) player.vy = this.jumpSpeed;
   }
 }
