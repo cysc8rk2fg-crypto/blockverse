@@ -318,31 +318,15 @@ bindGameAction('#jump',()=>physics.jump(player));
 // Direct movement controller: movement is applied from the input handler,
 // not only from the render loop. This avoids a stuck held-key state on iOS.
 const activeMoves=new Map();
-function moveOneStep(direction){
- const forward={x:-Math.sin(player.yaw),z:-Math.cos(player.yaw)};
- const right={x:Math.cos(player.yaw),z:-Math.sin(player.yaw)};
- const vectors={
-  forward:forward,
-  back:{x:-forward.x,z:-forward.z},
-  left:{x:-right.x,z:-right.z},
-  right:right
- };
- const v=vectors[direction];if(!v)return;
- const distance=0.11;
- physics.move(player,v.x*distance,v.z*distance);
-}
 function startMove(button){
  const direction=button.dataset.move;
  if(activeMoves.has(direction))return;
  held[direction]=true;
  button.classList.add('pressed');
- moveOneStep(direction);
- const timer=setInterval(()=>moveOneStep(direction),35);
- activeMoves.set(direction,{timer,button});
+ activeMoves.set(direction,{button});
 }
 function stopMove(direction){
  const entry=activeMoves.get(direction);if(!entry)return;
- clearInterval(entry.timer);
  entry.button.classList.remove('pressed');
  activeMoves.delete(direction);
  held[direction]=false;
