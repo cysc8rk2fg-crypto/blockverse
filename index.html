@@ -254,7 +254,7 @@ function renderInventory(){
 document.querySelector('#inventoryOpen').addEventListener('click',()=>{renderInventory();inventoryPanel.style.display='block';});
 document.querySelector('#closeInventory').addEventListener('click',()=>inventoryPanel.style.display='none');
 items.forEach((type,i)=>{const b=document.createElement('button');b.className='slot'+(i===0?' active':'');b.dataset.type=type;b.innerHTML=`${icons[type]||'⬛'}<small>${inventory.count(type)}</small>`;b.onclick=()=>{selected=type;document.querySelectorAll('.slot').forEach(x=>x.classList.remove('active'));b.classList.add('active')};hotbar.append(b)});
-function refreshHotbar(){document.querySelectorAll('.slot').forEach(b=>{const type=b.dataset.type;b.querySelector('small').textContent=inventory.count(type);b.style.opacity=mode==='survival'&&inventory.count(type)===0?'.55':'1';});}
+function refreshHotbar(){document.querySelectorAll('.slot').forEach(b=>{const type=b.dataset.type;b.querySelector('small').textContent=mode==='creative'?'∞':inventory.count(type);b.style.opacity=mode==='survival'&&inventory.count(type)===0?'.55':'1';});}
 const ray=new THREE.Raycaster();
 function targeted(){ray.setFromCamera(new THREE.Vector2(0,0),camera);return ray.intersectObjects(objects,false)[0]}
 function removeBlock(mesh){
