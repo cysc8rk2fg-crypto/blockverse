@@ -3,269 +3,120 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>BLOCKVERSE — 0.7</title>
+<title>BLOCKVERSE 0.8</title>
 <style>
-:root{color-scheme:dark;overscroll-behavior:none}*{box-sizing:border-box;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;width:100%;height:100%;min-height:100%;overflow:hidden!important;position:fixed;inset:0;background:#85c7ed;font-family:system-ui,-apple-system,Arial;color:#fff;overscroll-behavior:none;touch-action:none; -webkit-text-size-adjust:100%;}
-#gameRoot{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;overflow:hidden;touch-action:none;overscroll-behavior:none;transform:none;transform-origin:top left}
-canvas{display:block;width:100%;height:100%;touch-action:none}
-@media screen and (orientation:portrait){
- #gameRoot{width:100dvh;height:100vw;left:100vw;top:0;right:auto;bottom:auto;transform:rotate(90deg);transform-origin:top left}
-}
-.panel{background:#111b26d9;border:1px solid #ffffff35;border-radius:12px;padding:9px 12px;backdrop-filter:blur(8px);box-shadow:0 4px 18px #0002}
-#top{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
-#brand{font-weight:850;letter-spacing:1px;font-size:15px}small{opacity:.7;font-weight:500;letter-spacing:0}
-#stats{font-size:12px;line-height:1.55}#help{max-width:330px;font-size:11px;line-height:1.45;pointer-events:auto}
-#cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px;text-shadow:0 1px 5px #000;pointer-events:none}
-#bar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:5px}
-.slot{width:48px;height:48px;border:2px solid #ffffff70;border-radius:10px;background:#111b26e8;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px;position:relative}
-.slot.active{border-color:#ffe36e;box-shadow:0 0 0 2px #ffe36e55}.slot small{font-size:9px}
-#toast{position:fixed;top:80px;left:50%;transform:translateX(-50%);background:#111b26e8;border:1px solid #ffffff35;padding:8px 13px;border-radius:9px;opacity:0;transition:opacity .2s;pointer-events:none;font-size:13px;white-space:nowrap}
-#mobile{display:none;position:fixed;bottom:75px;left:10px;right:10px;justify-content:space-between;align-items:end;pointer-events:none}
-.pad{display:grid;grid-template-columns:repeat(3,43px);grid-template-rows:repeat(2,43px);gap:4px;pointer-events:auto}.ctrl{border:1px solid #ffffff70;border-radius:10px;background:#111b26dc;color:#fff;font-size:18px;touch-action:none}
-#acts{display:flex;gap:6px;pointer-events:auto}#acts button{width:54px;height:54px;border-radius:50%;border:1px solid #ffffff80;background:#111b26e8;color:#fff;font-size:10px;font-weight:700}
-#menu{position:fixed;inset:0;background:#06111bcc;display:none;align-items:center;justify-content:center;padding:18px}
-#menu .box{width:min(420px,100%);background:#172431;border:1px solid #ffffff35;border-radius:16px;padding:18px;box-shadow:0 20px 70px #0008}
-h2{margin:0 0 5px;font-size:22px}p{color:#c6d3dc;font-size:13px;line-height:1.5;margin:6px 0 14px}
-button{font:inherit;cursor:pointer}.menuBtn{width:100%;padding:11px;margin-top:8px;border:1px solid #ffffff30;border-radius:10px;background:#2c4354;color:#fff}.menuBtn.primary{background:#477c45}
-#mode{position:fixed;right:10px;top:75px;border:0;border-radius:9px;padding:8px 10px;background:#111b26d9;color:#fff;font-size:11px}
-#craftBtn{position:fixed;right:10px;top:116px;border:0;border-radius:9px;padding:8px 10px;background:#264b36e8;color:#fff;font-size:11px}
-#craftPanel{position:fixed;right:10px;top:158px;width:min(270px,calc(100vw - 20px));display:none;background:#111b26ed;border:1px solid #ffffff35;border-radius:12px;padding:12px;z-index:5}
-.recipe{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:8px;background:#ffffff12;border-radius:8px;font-size:12px}
-.recipe button{border:0;border-radius:7px;background:#477c45;color:white;padding:7px 9px}
-#status{position:fixed;left:10px;top:90px;background:#111b26d9;border-radius:9px;padding:7px 10px;font-size:11px;pointer-events:none}
-@media(max-width:700px){#craftBtn{top:68px;right:10px}#craftPanel{top:108px}#status{top:58px}}
-@media(max-width:700px){#mobile{display:flex}#help{display:none}#bar{bottom:8px}.slot{width:39px;height:42px;font-size:17px}#stats{font-size:10px}}
-
-
-/* BLOCKVERSE 0.7 — landscape mobile HUD inspired by classic Bedrock PE */
-#top{z-index:8;position:fixed;top:8px;left:10px;right:auto;pointer-events:none}
-#top .panel{padding:5px 8px}
-#brand{font-size:12px;letter-spacing:.7px}
-#stats{font-size:9px;line-height:1.3}
-#help{display:none}
-#quickBtns{position:fixed;z-index:10;top:8px;left:50%;right:auto;transform:translateX(-50%);display:flex;gap:6px}
-#pauseBtn,#inventoryBtn{width:34px;height:30px;padding:0;border:1px solid #ffffff65;border-radius:4px;background:#aab8c9cc;color:#24313d;font-size:17px;font-weight:800}
-#inventoryBtn{font-size:0}
-#inventoryBtn:after{content:"▤";font-size:18px}
-#survivalHud{display:flex;position:fixed;z-index:9;inset:0;pointer-events:none;background:none;padding:0}
-#hearts{position:absolute;top:5px;left:8px;display:flex;gap:1px}
-#armor{position:absolute;top:29px;left:8px;display:flex;gap:1px}
-#food{position:absolute;top:5px;right:8px;display:flex;gap:1px}
-#survivalHud .meter{display:flex;gap:1px;white-space:nowrap;line-height:1}
-#survivalHud .heart,#survivalHud .food,#survivalHud .armorIcon{font-size:clamp(13px,2.1vw,22px);text-shadow:1px 1px 1px #222}
-#survivalHud .heart{color:#ed3333}
-#survivalHud .food{color:#a76b37}
-#survivalHud .armorIcon{color:#d8e0e8}
-#mobile{z-index:10;display:flex;position:fixed;left:14px;right:14px;bottom:64px;align-items:flex-end;justify-content:space-between;pointer-events:none}
-.pad{display:grid;grid-template-columns:repeat(3,clamp(38px,7vw,58px));grid-template-rows:repeat(3,clamp(38px,7vw,58px));gap:2px;pointer-events:auto}
-.pad .ctrl{width:100%;height:100%;border-radius:5px;background:#9aa8b477;border:2px solid #d5dce488;color:#34414b;font-size:clamp(17px,3vw,25px);box-shadow:0 1px 3px #0003}
-.pad [data-key="w"]{grid-column:2;grid-row:1}
-.pad [data-key="a"]{grid-column:1;grid-row:2}
-.pad [data-key="s"]{grid-column:2;grid-row:2}
-.pad [data-key="d"]{grid-column:3;grid-row:2}
-#acts{display:flex;align-items:flex-end;gap:7px;pointer-events:auto}
-#acts button{width:clamp(48px,8vw,66px);height:clamp(48px,8vw,66px);border-radius:8px;border:2px solid #d5dce488;background:#9aa8b477;color:#273744;font-size:clamp(9px,1.5vw,12px);font-weight:800;line-height:1.1;box-shadow:0 1px 3px #0003}
-#jump{order:3;width:clamp(54px,9vw,72px)!important;height:clamp(54px,9vw,72px)!important;border-radius:8px!important;font-size:clamp(19px,3vw,27px)!important}
-#break{order:1}#place{order:2}
-#bar{z-index:11;position:fixed;bottom:7px;left:50%;transform:translateX(-50%);display:flex;gap:2px}
-.slot{width:clamp(31px,5.5vw,52px);height:clamp(34px,6vw,54px);border-radius:2px;border:2px solid #b8c2ca;background:#202b35d9;font-size:clamp(14px,2.5vw,21px)}
-.slot.active{border:3px solid #f4f4e8;box-shadow:0 0 0 1px #111}
-#cross{z-index:5;font-size:25px}
-#toast{z-index:20;top:42px}
-#mode{z-index:12;top:42px;right:8px;font-size:9px;padding:5px 7px}
-#craftBtn{z-index:12;top:72px;right:8px;font-size:9px;padding:5px 7px}
-#craftPanel{z-index:20;top:105px;right:8px;width:min(260px,45vw)}
-@media(max-height:430px){
- #mobile{bottom:57px}
- #bar{bottom:4px}
- #top{top:5px}
- #quickBtns{top:5px}
- #survivalHud .heart,#survivalHud .food,#survivalHud .armorIcon{font-size:15px}
+*{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#87bff0;font-family:Arial,sans-serif}
+#game{position:fixed;inset:0;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+.hud{position:fixed;z-index:5;pointer-events:none}
+#health{top:7px;left:8px;font-size:clamp(16px,2.4vw,25px);letter-spacing:-2px;text-shadow:1px 2px #333}
+#armor{top:31px;left:8px;font-size:clamp(14px,2vw,22px);letter-spacing:-2px;text-shadow:1px 2px #333}
+#food{top:7px;right:8px;font-size:clamp(16px,2.4vw,25px);letter-spacing:-2px;text-shadow:1px 2px #333}
+#topbuttons{position:fixed;z-index:8;top:5px;left:50%;transform:translateX(-50%);display:flex;gap:5px}
+#topbuttons button{width:43px;height:36px;border:2px solid #687789;background:#9baec7d9;color:#33465b;font-size:21px;font-weight:bold;border-radius:4px}
+#cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:white;font-size:27px;text-shadow:0 1px 5px #333;pointer-events:none;z-index:4}
+#dpad{position:fixed;z-index:8;left:20px;bottom:75px;width:160px;height:145px;display:grid;grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,45px);gap:3px}
+#dpad button,#actions button{border:2px solid #d5d9dcaa;background:#a4b4c18c;color:#34414b;border-radius:4px;font-size:23px;font-weight:bold}
+#up{grid-column:2;grid-row:1}#left{grid-column:1;grid-row:2}#down{grid-column:2;grid-row:2}#right{grid-column:3;grid-row:2}
+#actions{position:fixed;z-index:8;right:20px;bottom:80px;display:flex;align-items:end;gap:9px}
+#actions button{width:65px;height:65px;font-size:12px;line-height:1.1}
+#actions #jump{width:72px;height:72px;border-radius:50%;font-size:13px}
+#hotbar{position:fixed;z-index:9;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:2px;max-width:96vw}
+.slot{width:clamp(34px,6vw,57px);height:clamp(38px,6.6vw,60px);background:#26313bd9;border:2px solid #aeb8c2;color:white;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:clamp(15px,2.4vw,22px);position:relative}
+.slot small{font-size:10px}.slot.active{border:3px solid #fff;box-shadow:0 0 0 1px #222}
+#mode{position:fixed;z-index:8;right:9px;top:49px;padding:5px 8px;border:0;border-radius:4px;background:#263747d9;color:white;font-size:10px}
+#status{position:fixed;z-index:8;left:9px;top:58px;background:#263747c9;color:white;padding:5px 8px;border-radius:4px;font-size:10px}
+#menu{display:none;position:fixed;z-index:20;inset:0;background:#0009;align-items:center;justify-content:center}
+#menu>div{background:#263747;color:white;padding:20px;border-radius:12px;width:min(320px,90vw)}
+#menu button{width:100%;padding:10px;margin-top:8px;background:#526b7e;color:white;border:0;border-radius:6px}
+@media(orientation:portrait){
+ #game{width:100dvh;height:100vw;left:100vw;top:0;transform:rotate(90deg);transform-origin:top left}
 }
 </style>
 </head>
 <body>
-<div id="gameRoot">
-<canvas id="view"></canvas>
-<div id="top">
- <div class="panel"><div id="brand">BLOCKVERSE <small>0.7 · OFFLINE</small></div><div id="stats">Мир: Новый · X: 0 Z: 0</div></div>
- <div class="panel" id="help"><b>Управление</b><br>WASD — движение · мышь — обзор · Space — прыжок<br>ЛКМ — сломать блок · ПКМ — поставить · 1–6 — выбрать блок<br>Esc — меню · клик по экрану захватывает мышь</div>
-</div>
+<div id="game">
+<canvas id="world"></canvas>
+<div id="health" class="hud">❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️</div>
+<div id="armor" class="hud">♜♜♜♜♜♜♜♜♜♜</div>
+<div id="food" class="hud">🍗🍗🍗🍗🍗🍗🍗🍗🍗🍗</div>
+<div id="topbuttons"><button id="chat" aria-label="Чат">▤</button><button id="pause" aria-label="Пауза">Ⅱ</button></div>
+<div id="cross">+</div>
+<div id="status">Здоровье: 20 · Голод: 20</div>
 <button id="mode">РЕЖИМ: ТВОРЧЕСТВО</button>
-<button id="craftBtn">КРАФТ</button>
-<div id="craftPanel"><b>Верстак · создание предметов</b><div id="recipes"></div></div>
-<div id="status">Здоровье: 100 · Голод: 100</div>
-<div id="cross">+</div><div id="toast"></div>
-<div id="quickBtns">
- <button id="pauseBtn" aria-label="Пауза">Ⅱ</button>
- <button id="inventoryBtn">ИНВЕНТАРЬ</button>
+<div id="dpad">
+ <button id="up" data-move="forward">▲</button><button id="left" data-move="left">◀</button><button id="down" data-move="back">▼</button><button id="right" data-move="right">▶</button>
 </div>
-<div id="survivalHud">
- <div class="meter" id="hearts"></div>
- <div class="meter" id="armor"></div>
- <div class="meter" id="food"></div>
+<div id="actions"><button id="break">УДАР</button><button id="place">ПОСТАВИТЬ</button><button id="jump">ПРЫЖОК</button></div>
+<div id="hotbar"></div>
+<div id="menu"><div><h2>BLOCKVERSE</h2><button id="resume">Продолжить</button><button id="save">Сохранить</button></div></div>
 </div>
-<div id="mobile">
- <div class="pad">
-  <span></span><button class="ctrl" data-key="w" aria-label="Вперёд">▲</button><span></span>
-  <button class="ctrl" data-key="a" aria-label="Влево">◀</button><button class="ctrl" data-key="s" aria-label="Назад">▼</button><button class="ctrl" data-key="d" aria-label="Вправо">▶</button>
-  <span></span><span></span><span></span>
- </div>
- <div id="acts">
-  <button id="jump" aria-label="Прыжок">ПРЫЖОК</button>
-  <button id="break" aria-label="Сломать блок">ЛОМАТЬ</button>
-  <button id="place" aria-label="Поставить блок">СТАВИТЬ</button>
- </div>
-</div>
-<div id="bar"></div>
-<div id="menu"><div class="box"><h2>BLOCKVERSE</h2><p>Локальный мир сохраняется на этом устройстве. Сервер и сетевое подключение не используются.</p>
-<button class="menuBtn primary" id="resume">Продолжить игру</button>
-<button class="menuBtn" id="save">Сохранить мир</button>
-<button class="menuBtn" id="newworld">Создать новый мир</button>
-<button class="menuBtn" id="reset">Удалить локальное сохранение</button>
-</div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const $=s=>document.querySelector(s), canvas=$('#view');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerHeight>innerWidth?innerHeight:innerWidth,innerHeight>innerWidth?innerWidth:innerHeight,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x86c8ed);scene.fog=new THREE.Fog(0x86c8ed,34,105);
-const camera=new THREE.PerspectiveCamera(72,(innerHeight>innerWidth?innerHeight/innerWidth:innerWidth/innerHeight),.1,180);
-scene.add(new THREE.HemisphereLight(0xdaf1ff,0x59613a,1.9));
-const sun=new THREE.DirectionalLight(0xfff0d2,2.1);sun.position.set(35,55,18);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);scene.add(sun);
-const mats={
- grass:new THREE.MeshLambertMaterial({color:0x65a84b}),dirt:new THREE.MeshLambertMaterial({color:0x8b5a36}),
- stone:new THREE.MeshLambertMaterial({color:0x858b91}),wood:new THREE.MeshLambertMaterial({color:0x98602f}),
- leaves:new THREE.MeshLambertMaterial({color:0x347d43}),sand:new THREE.MeshLambertMaterial({color:0xd9c27b}),
-ore:new THREE.MeshLambertMaterial({color:0x48a7b8}),plank:new THREE.MeshLambertMaterial({color:0xb77b42})
-};
-const names={grass:'Трава',dirt:'Земля',stone:'Камень',wood:'Дерево',leaves:'Листва',sand:'Песок',ore:'Руда',plank:'Доски'};
-const emojis={grass:'🟩',dirt:'🟫',stone:'⬜',wood:'🪵',leaves:'🌿',sand:'🟨',ore:'🔹',plank:'🟧'};
-const geo=new THREE.BoxGeometry(1,1,1), blocks=new Map(), meshes=[];
-const k=(x,y,z)=>`${x},${y},${z}`;
-function put(x,y,z,type,save=true){x=Math.round(x);y=Math.round(y);z=Math.round(z);let id=k(x,y,z);if(blocks.has(id))return false;
- const m=new THREE.Mesh(geo,mats[type]||mats.grass);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.userData={x,y,z,type};scene.add(m);blocks.set(id,m);meshes.push(m);
- if(save)dirty=true;return true}
-function erase(m){if(!m)return;const {x,y,z}=m.userData;scene.remove(m);blocks.delete(k(x,y,z));const i=meshes.indexOf(m);if(i>=0)meshes.splice(i,1);dirty=true}
-function height(x,z){return Math.floor(1+Math.sin(x*.115)*1.25+Math.cos(z*.105)*1.1+Math.sin((x+z)*.055)*.8)}
+const canvas=document.querySelector('#world');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x87bff0);scene.fog=new THREE.Fog(0x87bff0,35,90);
+const camera=new THREE.PerspectiveCamera(72,1,.1,120);
+scene.add(new THREE.HemisphereLight(0xffffff,0x65734d,2));
+const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(20,35,10);scene.add(sun);
+const mats={grass:new THREE.MeshLambertMaterial({color:0x65a84b}),dirt:new THREE.MeshLambertMaterial({color:0x80502f}),stone:new THREE.MeshLambertMaterial({color:0x858585}),wood:new THREE.MeshLambertMaterial({color:0x98602f}),leaves:new THREE.MeshLambertMaterial({color:0x347d43})};
+const blockGeo=new THREE.BoxGeometry(1,1,1),blocks=new Map(),objects=[];
+const key=(x,y,z)=>`${x},${y},${z}`;
+function addBlock(x,y,z,type='grass'){const id=key(x,y,z);if(blocks.has(id))return;const m=new THREE.Mesh(blockGeo,mats[type]);m.position.set(x,y,z);m.userData={x,y,z,type};scene.add(m);blocks.set(id,m);objects.push(m)}
+function terrainHeight(x,z){return Math.floor(1+Math.sin(x*.13)*1.1+Math.cos(z*.12)*.9)}
 const generated=new Set();
-function makeTree(x,z){let h=height(x,z);for(let y=1;y<=4;y++)put(x,h+y,z,'wood',false);for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=3;dy<=5;dy++)if(Math.abs(dx)+Math.abs(dz)+(dy===5?1:0)<=4)put(x+dx,h+dy,z+dz,'leaves',false)}
-function generate(cx,cz){for(let x=cx-10;x<=cx+10;x++)for(let z=cz-10;z<=cz+10;z++){let col=`${x},${z}`;if(generated.has(col))continue;generated.add(col);let h=height(x,z);for(let y=-2;y<=h;y++)put(x,y,z,y===h?'grass':y>h-3?'dirt':'stone',false);if(Math.abs(x*17+z*11)%47===0&&Math.abs(x)<100&&Math.abs(z)<100)makeTree(x,z);
- if(y===-1 && Math.abs(x*7+z*19)%23===0){} }}
-let dirty=false, worldName='Зелёная долина', mode='creative';
-const worldKey='blockverse_world_v02';
-function saveWorld(){const data={version:3,name:worldName,mode,inventory,health,hunger,changes:[...blocks.values()].filter(m=>m.userData.edited).map(m=>({...m.userData})) ,removed:[...removed]};localStorage.setItem(worldKey,JSON.stringify(data));dirty=false;toast('Мир сохранён на устройстве')}
-let removed=new Set();
-function loadWorld(){try{const d=JSON.parse(localStorage.getItem(worldKey)||'null');if(!d)return;worldName=d.name||worldName;mode=d.mode||mode;inventory={...inventory,...(d.inventory||{})};health=d.health??health;hunger=d.hunger??hunger;for(const id of d.removed||[])removed.add(id);for(const id of removed){const m=blocks.get(id);if(m){scene.remove(m);blocks.delete(id);meshes.splice(meshes.indexOf(m),1)}}for(const b of d.changes||[]){put(b.x,b.y,b.z,b.type,false);const m=blocks.get(k(b.x,b.y,b.z));if(m)m.userData.edited=true}}catch(e){console.warn('Save could not be loaded',e)}}
-generate(0,0);loadWorld();
-// Декоративные животные: простые низкополигональные модели, пока без сложного ИИ.
-const creatures=[];
-function animal(x,z,color=0xe7e0ca){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(.85,.55,.45),new THREE.MeshLambertMaterial({color}));body.position.y=.55;g.add(body);const head=new THREE.Mesh(new THREE.BoxGeometry(.35,.38,.35),new THREE.MeshLambertMaterial({color:0xf0e9d8}));head.position.set(.48,.78,0);g.add(head);for(const dx of [-.25,.25])for(const dz of [-.14,.14]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.13,.38,.13),new THREE.MeshLambertMaterial({color:0x554638}));leg.position.set(dx,.19,dz);g.add(leg)}g.position.set(x,height(x,z)+1,z);scene.add(g);creatures.push({g,x,z,phase:Math.random()*6.28})}
-animal(5,2,0xe5e0d1);animal(-7,-3,0x9b6b43);animal(9,-8,0xd7d7d7);
-// Небольшие пещерные входы обозначены тёмными каменными нишами.
-function cave(x,z){const y=height(x,z);for(let dx=-1;dx<=1;dx++)for(let dy=0;dy<=2;dy++){if(dx!==0||dy===2)put(x+dx,y+dy,z,'stone',false)}}
-cave(-9,8);cave(13,11);
-const player={pos:new THREE.Vector3(0,height(0,7)+2.2,7),vel:new THREE.Vector3(),yaw:0,pitch:0.12,ground:false};
-const keys={};let selected='grass',inventory={grass:64,dirt:64,stone:64,wood:32,leaves:32,sand:32,ore:0,plank:0};
-let health=100,hunger=100,elapsed=0;
-const bar=$('#bar'), order=['grass','dirt','stone','wood','leaves','sand','ore','plank','grass'];
-order.forEach((t,i)=>{const el=document.createElement('button');el.className='slot'+(i===0?' active':'');el.innerHTML=`${emojis[t]}<small>${i===8?'⋯':inventory[t]}</small>`;el.onclick=()=>{if(i===8){$('#craftPanel').style.display=$('#craftPanel').style.display==='block'?'none':'block';return}choose(t)};bar.append(el)});
-function choose(t){selected=t;[...bar.children].forEach((el,i)=>el.classList.toggle('active',order[i]===t && i!==8));toast('Выбран блок: '+names[t])}
-function refreshBar(){[...bar.children].forEach((el,i)=>el.innerHTML=`${emojis[order[i]]}<small>${i===8?'⋯':inventory[order[i]]}</small>`)}
-const recipes=[
- {name:'Доски ×4',cost:{wood:1},out:{plank:4}},
- {name:'Каменный блок ×2',cost:{stone:2},out:{stone:2}},
- {name:'Факел ×4',cost:{wood:1,ore:1},out:{ore:0,plank:0,leaves:0,grass:0,dirt:0,sand:0,stone:0,wood:0,torch:4}},
- {name:'Набор земли ×8',cost:{dirt:4},out:{dirt:8}}
-];
-function renderRecipes(){const root=$('#recipes');root.innerHTML='';recipes.forEach((r,i)=>{const row=document.createElement('div');row.className='recipe';const cost=Object.entries(r.cost).map(([k,v])=>`${names[k]} ${v}`).join(', ');row.innerHTML=`<span>${r.name}<br><small>${cost}</small></span><button>Создать</button>`;row.querySelector('button').onclick=()=>craft(i);root.append(row)})}
-function craft(i){const r=recipes[i];if(Object.entries(r.cost).some(([k,v])=>(inventory[k]||0)<v)){toast('Не хватает ресурсов');return}for(const [k,v] of Object.entries(r.cost))inventory[k]-=v;for(const [k,v] of Object.entries(r.out))inventory[k]=(inventory[k]||0)+v;refreshBar();toast('Создано: '+r.name)}
-renderRecipes();$('#craftBtn').onclick=()=>{$('#craftPanel').style.display=$('#craftPanel').style.display==='block'?'none':'block'};
-function toast(s){const el=$('#toast');el.textContent=s;el.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity=0,1400)}
+function generate(cx,cz){
+ for(let x=cx-12;x<=cx+12;x++)for(let z=cz-12;z<=cz+12;z++){
+  const col=`${x},${z}`;if(generated.has(col))continue;generated.add(col);
+  const h=terrainHeight(x,z);
+  for(let y=-2;y<=h;y++)addBlock(x,y,z,y===h?'grass':y>h-3?'dirt':'stone');
+  // Trees are added only at selected columns.
+  if(Math.abs(x*17+z*11)%61===0){
+   for(let y=1;y<=4;y++)addBlock(x,h+y,z,'wood');
+   for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=3;dy<=5;dy++)
+    if(Math.abs(dx)+Math.abs(dz)+(dy===5?1:0)<=4)addBlock(x+dx,h+dy,z+dz,'leaves');
+  }
+ }
+}
+generate(0,0);
+const player={x:0,y:terrainHeight(0,5)+2,z:5,yaw:0,pitch:0,vy:0};
+const held={};let selected='grass',mode='creative',health=20,hunger=20;
+const items=['grass','dirt','stone','wood','leaves','grass','dirt','stone','wood'];
+const icons={grass:'🟩',dirt:'🟫',stone:'⬜',wood:'🪵',leaves:'🌿'};
+const hotbar=document.querySelector('#hotbar');
+items.forEach((type,i)=>{const b=document.createElement('button');b.className='slot'+(i===0?' active':'');b.innerHTML=`${icons[type]}<small>${i===0?64:32}</small>`;b.onclick=()=>{selected=type;document.querySelectorAll('.slot').forEach(x=>x.classList.remove('active'));b.classList.add('active')};hotbar.append(b)});
 const ray=new THREE.Raycaster();
-function hit(){ray.setFromCamera(new THREE.Vector2(0,0),camera);return ray.intersectObjects(meshes,false)[0]}
-function breakBlock(){const h=hit();if(!h||h.distance>7)return;const b=h.object.userData;if(b.y<=-2){toast('Этот блок нельзя разрушить');return}if(mode==='survival')inventory[b.type]=(inventory[b.type]||0)+1;removed.add(k(b.x,b.y,b.z));erase(h.object);refreshBar()}
-function placeBlock(){const h=hit();if(!h||h.distance>7)return;const p=h.object.position.clone().add(h.face.normal);const x=Math.round(p.x),y=Math.round(p.y),z=Math.round(p.z);if(Math.abs(x-player.pos.x)<1&&Math.abs(z-player.pos.z)<1&&Math.abs(y-player.pos.y)<2)return;if(mode==='survival'&&inventory[selected]<=0){toast('Нет блоков этого типа');return}if(put(x,y,z,selected)){const m=blocks.get(k(x,y,z));m.userData.edited=true;removed.delete(k(x,y,z));if(mode==='survival')inventory[selected]--;refreshBar()}}
-canvas.addEventListener('contextmenu',e=>e.preventDefault());
-canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){if(e.button===0)breakBlock();if(e.button===2)placeBlock();if(document.pointerLockElement!==canvas)canvas.requestPointerLock?.()}else{touching=true;lastX=e.clientX;lastY=e.clientY}});
-let touching=false,lastX=0,lastY=0;
-canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&document.pointerLockElement===canvas){player.yaw-=e.movementX*.0024;player.pitch=THREE.MathUtils.clamp(player.pitch-e.movementY*.0024,-1.45,1.45)}else if(e.pointerType!=='mouse'&&touching){const dx=e.clientX-lastX,dy=e.clientY-lastY;
- player.yaw-=dx*.006;player.pitch=THREE.MathUtils.clamp(player.pitch-dy*.006,-1.3,1.3);
- lastX=e.clientX;lastY=e.clientY}});
-canvas.addEventListener('pointerup',()=>touching=false);canvas.addEventListener('pointercancel',()=>touching=false);
-window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if('123456'.includes(e.key))choose(order[Number(e.key)-1]);if(e.code==='Space'){e.preventDefault();jump()}if(e.key==='Escape')openMenu()});
-window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-function jump(){if(player.ground){player.vel.y=7;player.ground=false}}
-$('#jump').onclick=jump;$('#break').onclick=breakBlock;$('#place').onclick=placeBlock;
-$('#pauseBtn').onclick=openMenu;
-$('#inventoryBtn').onclick=()=>{$('#craftPanel').style.display=$('#craftPanel').style.display==='block'?'none':'block'};
-function drawSurvivalHud(){
- const hearts=$('#hearts'),food=$('#food'),armor=$('#armor');
- hearts.innerHTML='';food.innerHTML='';armor.innerHTML='';
- for(let i=0;i<10;i++){const h=document.createElement('span');h.className='heart';h.textContent=(health/10>i)?'♥':'♡';hearts.append(h)}
- for(let i=0;i<10;i++){const f=document.createElement('span');f.className='food';f.textContent=(hunger/10>i)?'🍗':'·';food.append(f)}
- for(let i=0;i<10;i++){const a=document.createElement('span');a.className='armorIcon';a.textContent=i<5?'◈':'◇';armor.append(a)}
- $('#survivalHud').style.display='flex';
+function targeted(){ray.setFromCamera(new THREE.Vector2(0,0),camera);return ray.intersectObjects(objects,false)[0]}
+function removeTarget(){const h=targeted();if(!h||h.distance>7)return;const m=h.object;scene.remove(m);blocks.delete(key(m.userData.x,m.userData.y,m.userData.z));const i=objects.indexOf(m);if(i>=0)objects.splice(i,1)}
+function placeTarget(){const h=targeted();if(!h||h.distance>7)return;const p=h.object.position.clone().add(h.face.normal);const x=Math.round(p.x),y=Math.round(p.y),z=Math.round(p.z);if(Math.abs(x-player.x)<1&&Math.abs(z-player.z)<1&&Math.abs(y-player.y)<2)return;addBlock(x,y,z,selected)}
+document.querySelector('#break').onclick=removeTarget;document.querySelector('#place').onclick=placeTarget;
+document.querySelector('#jump').onclick=()=>{if(player.y<=terrainHeight(player.x,player.z)+2.05)player.vy=7};
+document.querySelectorAll('[data-move]').forEach(b=>{const k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();held[k]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>held[k]=false))});
+let look=false,lastX=0,lastY=0;
+canvas.addEventListener('pointerdown',e=>{look=true;lastX=e.clientX;lastY=e.clientY});
+canvas.addEventListener('pointermove',e=>{if(!look)return;player.yaw-=(e.clientX-lastX)*.006;player.pitch=THREE.MathUtils.clamp(player.pitch-(e.clientY-lastY)*.006,-1.2,1.2);lastX=e.clientX;lastY=e.clientY});
+['pointerup','pointercancel'].forEach(ev=>canvas.addEventListener(ev,()=>look=false));
+document.querySelector('#mode').onclick=e=>{mode=mode==='creative'?'survival':'creative';e.target.textContent='РЕЖИМ: '+(mode==='creative'?'ТВОРЧЕСТВО':'ВЫЖИВАНИЕ')};
+document.querySelector('#pause').onclick=()=>document.querySelector('#menu').style.display='flex';
+document.querySelector('#resume').onclick=()=>document.querySelector('#menu').style.display='none';
+document.querySelector('#save').onclick=()=>{localStorage.setItem('blockverse08',{x:player.x,y:player.y,z:player.z,yaw:player.yaw});document.querySelector('#menu').style.display='none'};
+document.querySelector('#chat').onclick=()=>alert('Чат появится в сетевой версии.');
+function resize(){const portrait=innerHeight>innerWidth;const w=portrait?innerHeight:innerWidth,h=portrait?innerWidth:innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,200));resize();
+let previous=performance.now();
+function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-previous)/1000,.04);previous=now;
+ const forward={x:-Math.sin(player.yaw),z:-Math.cos(player.yaw)},right={x:Math.cos(player.yaw),z:-Math.sin(player.yaw)};let dx=0,dz=0;
+ if(held.forward){dx+=forward.x;dz+=forward.z}if(held.back){dx-=forward.x;dz-=forward.z}if(held.left){dx-=right.x;dz-=right.z}if(held.right){dx+=right.x;dz+=right.z}
+ const len=Math.hypot(dx,dz)||1;player.x+=dx/len*5*dt;player.z+=dz/len*5*dt;
+ player.vy-=18*dt;player.y+=player.vy*dt;const floor=terrainHeight(Math.round(player.x),Math.round(player.z))+2;
+ if(player.y<floor){player.y=floor;player.vy=0}
+ generate(Math.round(player.x/10)*10,Math.round(player.z/10)*10);
+ camera.position.set(player.x,player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+ document.querySelector('#status').textContent=`Здоровье: ${health} · Голод: ${hunger}`;
+ renderer.render(scene,camera)
 }
-drawSurvivalHud();
-document.querySelectorAll('[data-key]').forEach(b=>{let keyName=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[keyName]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[keyName]=false))});
-function openMenu(){$('#menu').style.display='flex';if(document.pointerLockElement)document.exitPointerLock()}
-function closeMenu(){$('#menu').style.display='none'}
-$('#resume').onclick=closeMenu;$('#save').onclick=()=>saveWorld();$('#newworld').onclick=()=>{if(confirm('Создать новый мир? Текущий мир будет заменён.')){localStorage.removeItem(worldKey);location.reload()}};$('#reset').onclick=()=>{if(confirm('Удалить сохранённый мир с этого устройства?')){localStorage.removeItem(worldKey);toast('Сохранение удалено')}};$('#mode').textContent='РЕЖИМ: '+(mode==='creative'?'ТВОРЧЕСТВО':'ВЫЖИВАНИЕ');
-$('#mode').onclick=()=>{mode=mode==='creative'?'survival':'creative';$('#mode').textContent='РЕЖИМ: '+(mode==='creative'?'ТВОРЧЕСТВО':'ВЫЖИВАНИЕ');dirty=true;toast(mode==='creative'?'Творческий режим':'Режим выживания')};
-let lastSave=performance.now(),last=performance.now();
-function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.04);last=now;
- const f=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw)),r=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw)),v=new THREE.Vector3();if(keys.w)v.add(f);if(keys.s)v.sub(f);if(keys.d)v.add(r);if(keys.a)v.sub(r);if(v.lengthSq())v.normalize().multiplyScalar(5.2*dt);
- player.pos.add(v);player.vel.y-=18*dt;player.pos.y+=player.vel.y*dt;const floor=height(Math.round(player.pos.x),Math.round(player.pos.z))+1.85;if(player.pos.y<floor){player.pos.y=floor;player.vel.y=0;player.ground=true}
- elapsed+=dt;if(mode==='survival'&&elapsed>18){hunger=Math.max(0,hunger-.5);elapsed=0;if(hunger===0)health=Math.max(0,health-1)}
- creatures.forEach((c,i)=>{c.phase+=dt*.35;c.g.position.x=c.x+Math.sin(c.phase)*.7;c.g.position.z=c.z+Math.cos(c.phase)*.7});
- $('#status').textContent=`Здоровье: ${health} · Голод: ${Math.round(hunger)}`;drawSurvivalHud();
- camera.position.copy(player.pos);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
- generate(Math.round(player.pos.x/8)*8,Math.round(player.pos.z/8)*8);
- $('#stats').textContent=`${worldName} · X: ${Math.floor(player.pos.x)} Z: ${Math.floor(player.pos.z)} · ${mode==='creative'?'Творчество':'Выживание'}`;
- if(dirty&&now-lastSave>15000){saveWorld();lastSave=now}
- renderer.render(scene,camera)}
 requestAnimationFrame(frame);
-function resizeGame(){
- const portrait=innerHeight>innerWidth;
- const w=portrait?innerHeight:innerWidth, h=portrait?innerWidth:innerHeight;
- camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);
-}
-window.addEventListener('resize',resizeGame);window.addEventListener('orientationchange',()=>setTimeout(resizeGame,250));
-window.addEventListener('beforeunload',()=>{if(dirty)saveWorld()});
-toast('Мир готов. Постройте своё первое убежище.');
-</script>
-</div>
-<script>
-(()=> {
- const stop=e=>e.preventDefault();
- for (const name of ['contextmenu','selectstart','dragstart','copy','cut']) {
-   document.addEventListener(name,stop,{passive:false});
- }
- for (const name of ['gesturestart','gesturechange','gestureend']) {
-   document.addEventListener(name,stop,{passive:false});
- }
- document.addEventListener('touchstart',e=>{
-   if(e.touches && e.touches.length>1) e.preventDefault();
- },{passive:false});
- document.addEventListener('touchmove',stop,{passive:false});
- document.addEventListener('wheel',stop,{passive:false});
- document.addEventListener('keydown',e=>{
-   if ((e.ctrlKey||e.metaKey) && ['a','c','x','s','p','u'].includes(e.key.toLowerCase())) e.preventDefault();
- });
- document.documentElement.style.overflow='hidden';
- document.body.style.overflow='hidden';
- // Supported browsers may lock orientation after the first user interaction.
- const tryLandscape=()=>{
-   try {
-     const p=screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape');
-     if(p && p.catch) p.catch(()=>{});
-   } catch(_) {}
-   window.removeEventListener('pointerdown',tryLandscape);
-   window.removeEventListener('touchstart',tryLandscape);
- };
- window.addEventListener('pointerdown',tryLandscape,{once:true});
- window.addEventListener('touchstart',tryLandscape,{once:true,passive:true});
-})();
 </script>
 </body></html>
