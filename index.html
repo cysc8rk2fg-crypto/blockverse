@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>BLOCKVERSE 1.1</title>
 <style>
-*{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none}
+*{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#87bff0;font-family:Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 #game{position:fixed;inset:0;overflow:hidden}
 canvas{display:block;width:100%;height:100%}
@@ -59,6 +59,15 @@ canvas{display:block;width:100%;height:100%}
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 // Блокировка выделения, копирования и жестов масштабирования.
+// Усиленная блокировка системного выделения и меню копирования в мобильном Safari.
+document.addEventListener('selectionchange',()=>{
+ const s=window.getSelection();
+ if(s && !s.isCollapsed) s.removeAllRanges();
+});
+document.addEventListener('touchstart',e=>{
+ if(e.target.closest('button,canvas,#game')) e.preventDefault();
+},{passive:false});
+
 for(const eventName of ['contextmenu','copy','cut','selectstart','gesturestart','gesturechange','gestureend']){
  document.addEventListener(eventName,e=>e.preventDefault());
 }
