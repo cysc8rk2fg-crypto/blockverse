@@ -107,14 +107,43 @@ const hotbar=document.querySelector('#hotbar');
 items.forEach((type,i)=>{const b=document.createElement('button');b.className='slot'+(i===0?' active':'');b.innerHTML=`${icons[type]}<small>${i===0?64:32}</small>`;b.onclick=()=>{selected=type;document.querySelectorAll('.slot').forEach(x=>x.classList.remove('active'));b.classList.add('active')};hotbar.append(b)});
 const ray=new THREE.Raycaster();
 function targeted(){ray.setFromCamera(new THREE.Vector2(0,0),camera);return ray.intersectObjects(objects,false)[0]}
-function removeTarget(){const h=targeted();if(!h||h.distance>7)return;const m=h.object;scene.remove(m);blocks.delete(key(m.userData.x,m.userData.y,m.userData.z));const i=objects.indexOf(m);if(i>=0)objects.splice(i,1)}
+function removeBlock(mesh){
+ scene.remove(mesh);
+ blocks.delete(key(mesh.userData.x,mesh.userData.y,mesh.userData.z));
+ const i=objects.indexOf(mesh);if(i>=0)objects.splice(i,1);
+}
+let breaking=false,breakStarted=0,breakKey='',breakMesh=null;
+const breakButton=document.querySelector('#break');
+function blockBreakDuration(type){
+ return type==='wood'?1800:type==='stone'?1500:type==='leaves'?350:650;
+}
+function stopBreaking(){
+ breaking=false;breakStarted=0;breakKey='';breakMesh=null;
+ breakButton.textContent='УДАР';
+}
+breakButton.addEventListener('pointerdown',e=>{
+ e.preventDefault();breaking=true;breakStarted=performance.now();breakKey='';breakMesh=null;
+ breakButton.textContent='ЛОМАТЬ 0%';
+},{passive:false});
+for(const ev of ['pointerup','pointercancel','pointerleave'])breakButton.addEventListener(ev,stopBreaking);
+function updateBreaking(now){
+ if(!breaking)return;
+ const hit=targeted();
+ if(!hit||hit.distance>7){breakKey='';breakMesh=null;breakStarted=now;breakButton.textContent='ЛОМАТЬ 0%';return;}
+ const mesh=hit.object;
+ const id=key(mesh.userData.x,mesh.userData.y,mesh.userData.z);
+ if(id!==breakKey){breakKey=id;breakMesh=mesh;breakStarted=now;}
+ const duration=blockBreakDuration(mesh.userData.type);
+ const progress=Math.min(1,(now-breakStarted)/duration);
+ breakButton.textContent='ЛОМАТЬ '+Math.floor(progress*100)+'%';
+ if(progress>=1){removeBlock(mesh);breakKey='';breakMesh=null;breakStarted=now;breakButton.textContent='ЛОМАТЬ 0%';}
+}
 function placeTarget(){const h=targeted();if(!h||h.distance>7)return;const p=h.object.position.clone().add(h.face.normal);const x=Math.round(p.x),y=Math.round(p.y),z=Math.round(p.z);if(Math.abs(x-player.x)<1&&Math.abs(z-player.z)<1&&Math.abs(y-player.y)<2)return;addBlock(x,y,z,selected)}
 function bindGameAction(id,action){
  const button=document.querySelector(id);
  button.addEventListener('pointerdown',e=>{e.preventDefault();action()},{passive:false});
  button.addEventListener('click',e=>e.preventDefault());
 }
-bindGameAction('#break',removeTarget);
 bindGameAction('#place',placeTarget);
 bindGameAction('#jump',()=>{if(player.y<=terrainHeight(Math.round(player.x),Math.round(player.z))+2.15)player.vy=7;});
 document.querySelectorAll('[data-move]').forEach(b=>{const k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();held[k]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>held[k]=false))});
@@ -140,6 +169,7 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);c
 window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,200));resize();
 let previous=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-previous)/1000,.04);previous=now;
+ updateBreaking(now);
  const forward={x:-Math.sin(player.yaw),z:-Math.cos(player.yaw)},right={x:Math.cos(player.yaw),z:-Math.sin(player.yaw)};let dx=0,dz=0;
  if(held.forward){dx+=forward.x;dz+=forward.z}if(held.back){dx-=forward.x;dz-=forward.z}if(held.left){dx-=right.x;dz-=right.z}if(held.right){dx+=right.x;dz+=right.z}
  const len=Math.hypot(dx,dz)||1;
