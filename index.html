@@ -64,9 +64,6 @@ document.addEventListener('selectionchange',()=>{
  const s=window.getSelection();
  if(s && !s.isCollapsed) s.removeAllRanges();
 });
-document.addEventListener('touchstart',e=>{
- if(e.target.closest('button,canvas,#game')) e.preventDefault();
-},{passive:false});
 
 for(const eventName of ['contextmenu','copy','cut','selectstart','gesturestart','gesturechange','gestureend']){
  document.addEventListener(eventName,e=>e.preventDefault());
