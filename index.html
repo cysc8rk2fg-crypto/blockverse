@@ -435,13 +435,14 @@ function loadWorld(){
  }catch(error){console.warn('BLOCKVERSE save could not be loaded',error);}
 }
 loadWorld();
+updateWorldChunks(true);
 refreshHotbar();
 document.querySelector('#save').onclick=()=>{if(saveWorld())document.querySelector('#menu').style.display='none';};
 window.addEventListener('pagehide',()=>saveWorld(false));
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopAllMoves();stopBreaking();saveWorld(false);}});
 
 document.querySelector('#chat').onclick=()=>{renderInventory();inventoryPanel.style.display='block';};
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,200));resize();
 let previous=performance.now();
 let autoSaveClock=0;
