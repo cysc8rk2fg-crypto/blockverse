@@ -287,3 +287,45 @@ test('spatial hash validates coordinates, cell size and query radius',()=>{
  const hash=new SpatialHash3D();assert.throws(()=>hash.insert(1,NaN,0,0),TypeError);
  assert.throws(()=>hash.query(0,0,0,-1),RangeError);
 });
+
+test('input state combines keyboard and touch without stuck directions',()=>{
+ const input=new InputState();input.press('keyboard','forward');input.press('pointer','right');
+ assert.deepEqual(input.vector(),{x:Math.SQRT1_2,z:-Math.SQRT1_2});
+ input.release('keyboard','forward');assert.deepEqual(input.vector(),{x:1,z:0});
+ input.releaseAll();assert.deepEqual(input.vector(),{x:0,z:0});
+});
+test('input state rejects unknown movement sources and directions',()=>{
+ const input=new InputState();assert.equal(input.press('mouse','jump'),false);
+ assert.equal(input.press('keyboard','forward'),true);assert.equal(input.release('keyboard','left'),false);
+});
+test('input state tracks action buttons independently from movement',()=>{
+ const input=new InputState();input.setAction('attack',true);assert.equal(input.isActionActive('attack'),true);
+ input.setAction('attack',false);assert.equal(input.isActionActive('attack'),false);
+});
+test('settings clamp numeric ranges and preserve boolean preferences',()=>{
+ const s=validateSettings({sensitivity:99,renderDistance:1,musicVolume:-2,sfxVolume:.5,showFps:true});
+ assert.equal(s.sensitivity,3);assert.equal(s.renderDistance,2);assert.equal(s.musicVolume,0);
+ assert.equal(s.sfxVolume,.5);assert.equal(s.showFps,true);
+});
+test('settings serialization round trips and malformed values use defaults',()=>{
+ const raw=serializeSettings({renderDistance:6,invertY:true});const s=parseSettings(raw);
+ assert.equal(s.renderDistance,6);assert.equal(s.invertY,true);
+ assert.deepEqual(parseSettings('{bad'),{...DEFAULT_SETTINGS});
+ assert.deepEqual(parseSettings({version:9}),{...DEFAULT_SETTINGS});
+});
+test('audio bus clamps channel volumes and respects mute state',()=>{
+ const audio=new AudioBus({musicVolume:2,sfxVolume:-1});
+ assert.equal(audio.gain('music'),1);assert.equal(audio.gain('sfx'),0);
+ audio.setVolume('sfx',.4);assert.equal(audio.gain('sfx'),.4);
+ audio.setMuted(true);assert.equal(audio.gain('music'),0);
+});
+test('audio bus stops registered channels exactly once',()=>{
+ const audio=new AudioBus();let stopped=0;
+ audio.register('wind',()=>stopped++);assert.equal(audio.stop('wind'),true);
+ assert.equal(audio.stop('wind'),false);audio.register('rain',()=>stopped++);audio.stopAll();
+ assert.equal(stopped,2);
+});
+test('audio bus rejects invalid channel names and registrations',()=>{
+ const audio=new AudioBus();assert.equal(audio.setVolume('voice',.5),false);
+ assert.equal(audio.register('',()=>{}),false);assert.equal(audio.register('x',null),false);
+});
