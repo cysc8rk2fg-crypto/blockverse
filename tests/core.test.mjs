@@ -8,7 +8,7 @@ import {chunkCoordinate,chunkKey,withinRenderDistance} from '../js/chunks.js';
 import {hash2D,surfaceBlock,treeAt,chunkHeightRange} from '../js/worldgen.js';
 import {createSaveSnapshot,parseSaveSnapshot,SAVE_VERSION} from '../js/save.js';
 import {getBlockDrops,collectDrops} from '../js/drops.js';
-import {buildChunkMesh,chunkMeshStats} from '../js/mesh-builder.js';
+import {buildChunkMesh,buildGreedyChunkMesh,chunkMeshStats} from '../js/mesh-builder.js';
 import {ChunkIndex,ChunkBuildQueue} from '../js/chunk-index.js';
 import {DAY_LENGTH,sampleDayNight,weatherForDay,advanceWeather} from '../js/environment.js';
 
@@ -249,4 +249,21 @@ test('weather clock signals transitions after state-specific duration',()=>{
 test('weather clock rejects negative elapsed time and unknown states',()=>{
  assert.throws(()=>advanceWeather('snow',1),TypeError);
  assert.throws(()=>advanceWeather('clear',-1),TypeError);
+});
+
+test('greedy chunk mesher merges adjacent coplanar faces',()=>{
+ const blocks=new Map([['0,0,0','stone'],['1,0,0','stone']]);
+ const mesh=buildGreedyChunkMesh(blocks,{minX:0,minY:0,minZ:0,maxX:1,maxY:0,maxZ:0,key:(x,y,z)=>`${x},${y},${z}`});
+ assert.equal(mesh.faceCount,6);assert.equal(mesh.vertexCount,24);assert.equal(mesh.indices.length,36);
+ assert.ok(mesh.quads.some(q=>q.normal[0]===1&&q.width===1&&q.height===1));
+});
+test('greedy mesher does not merge faces across different block materials',()=>{
+ const blocks=new Map([['0,0,0','stone'],['1,0,0','dirt']]);
+ const mesh=buildGreedyChunkMesh(blocks,{minX:0,minY:0,minZ:0,maxX:1,maxY:0,maxZ:0,key:(x,y,z)=>`${x},${y},${z}`});
+ assert.equal(mesh.faceCount,10);
+ assert.deepEqual(new Set(mesh.blockTypes),new Set(['stone','dirt']));
+});
+test('greedy mesher validates map and bounds',()=>{
+ assert.throws(()=>buildGreedyChunkMesh([],{}),TypeError);
+ assert.throws(()=>buildGreedyChunkMesh(new Map(),{minX:1,minY:0,minZ:0,maxX:0,maxY:0,maxZ:0,key:(x,y,z)=>`${x},${y},${z}`}),RangeError);
 });
