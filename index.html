@@ -42,6 +42,8 @@ canvas{display:block;width:100%;height:100%}
 #menu{display:none;position:fixed;z-index:20;inset:0;background:#0009;align-items:center;justify-content:center}
 #menu>div{background:#263747;color:white;padding:20px;border-radius:12px;width:min(320px,90vw)}
 #menu button{width:100%;padding:10px;margin-top:8px;background:#526b7e;color:white;border:0;border-radius:6px}
+#gameOver{display:none;position:fixed;z-index:40;inset:0;background:#160b0be8;color:#fff;align-items:center;justify-content:center;text-align:center;padding:24px}
+#gameOver>div{width:min(340px,90vw)}#gameOver h2{font-size:clamp(28px,7vw,42px);color:#ff7777}#gameOver button{width:100%;padding:13px;border:0;border-radius:6px;background:#4d8c55;color:#fff;font-size:16px;font-weight:bold}
 #rotateNotice{display:none;position:fixed;inset:0;z-index:100;background:#182532;color:#fff;align-items:center;justify-content:center;text-align:center;padding:28px;font-size:clamp(20px,5vw,30px);font-weight:700}
 #rotateNotice .phone{font-size:64px;display:block;margin-bottom:18px}
 @media(orientation:portrait){
@@ -71,6 +73,7 @@ canvas{display:block;width:100%;height:100%}
 <div id="hotbar"></div>
 <div id="inventoryPanel"><h2>Инвентарь и создание</h2><div id="inventoryItems"></div><h3>Рецепты</h3><div id="recipeList"></div><button id="closeInventory">Закрыть</button></div>
 <div id="menu"><div><h2>BLOCKVERSE</h2><button id="resume">Продолжить</button><button id="save">Сохранить</button></div></div>
+<div id="gameOver"><div><h2>Вы погибли</h2><p>Попробуйте снова. Ваш сохранённый мир останется.</p><button id="respawn">Возродиться</button></div></div>
 </div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -439,7 +442,11 @@ let previous=performance.now();
 let worldTime=0;
 const DAY_LENGTH=720;
 function updateDayNight(dt){worldTime=(worldTime+dt)%DAY_LENGTH;const phase=worldTime/DAY_LENGTH*Math.PI*2;const daylight=Math.max(.08,Math.sin(phase-Math.PI/2)*.5+.5);sun.intensity=.12+daylight*1.9;scene.background.setRGB(.035+daylight*.5,.055+daylight*.68,.12+daylight*.82);scene.fog.color.copy(scene.background);}
+let deathShown=false;
+document.querySelector('#respawn').addEventListener('click',()=>{health=20;hunger=20;player.x=0;player.z=5;player.y=terrainHeight(0,5)+2.3;player.vy=0;player.grounded=true;deathShown=false;document.querySelector('#gameOver').style.display='none';updateWorldChunks(true);saveWorld(false);});
 function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-previous)/1000,.04);previous=now;
+ if(health<=0){health=0;if(!deathShown){deathShown=true;stopAllMoves();stopBreaking();document.querySelector('#gameOver').style.display='flex';saveWorld(false);}}
+ if(deathShown){document.querySelector('#health').textContent='';document.querySelector('#food').textContent='';renderer.render(scene,camera);return;}
  updateBreaking(now);
  updateSurvival(dt);
  updateDayNight(dt);
