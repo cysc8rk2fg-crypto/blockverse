@@ -67,7 +67,7 @@ canvas{display:block;width:100%;height:100%}
  <button id="down" data-move="back" style="grid-column:2;grid-row:2">▼</button>
  <button id="right" data-move="right" style="grid-column:3;grid-row:2">▶</button>
 </div>
-<div id="actions"><button id="break">УДАР</button><button id="place">ПОСТАВИТЬ</button><button id="jump">ПРЫЖОК</button></div>
+<div id="actions"><button id="break">ЛОМАТЬ</button><button id="attack">АТАКА</button><button id="place">ПОСТАВИТЬ</button><button id="jump">ПРЫЖОК</button></div>
 <div id="hotbar"></div>
 <div id="inventoryPanel"><h2>Инвентарь и создание</h2><div id="inventoryItems"></div><h3>Рецепты</h3><div id="recipeList"></div><button id="closeInventory">Закрыть</button></div>
 <div id="menu"><div><h2>BLOCKVERSE</h2><button id="resume">Продолжить</button><button id="save">Сохранить</button></div></div>
@@ -289,6 +289,16 @@ function bindGameAction(id,action){
  button.addEventListener('pointerdown',e=>{e.preventDefault();action()},{passive:false});
  button.addEventListener('click',e=>e.preventDefault());
 }
+function attackTarget(){
+ const live=creatureMeshes.filter(e=>!e.creature.dead);
+ const hits=ray.intersectObjects(live.map(e=>e.mesh),false);
+ const hit=hits.find(h=>h.distance<4);
+ if(!hit)return;
+ const entry=live.find(e=>e.mesh===hit.object);if(!entry)return;
+ const dead=entry.creature.damage(4);
+ if(dead){inventory.add(entry.creature.hostile?'rotten_flesh':'leather',1);renderInventory();}
+}
+bindGameAction('#attack',attackTarget);
 bindGameAction('#place',placeTarget);
 bindGameAction('#jump',()=>physics.jump(player));
 // Direct movement controller: movement is applied from the input handler,
