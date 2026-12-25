@@ -220,14 +220,18 @@ function generateChunk(chunkX,chunkZ){
   }
  }
 }
-let lastChunkX=NaN,lastChunkZ=NaN;
+let lastChunkX=NaN,lastChunkZ=NaN,lastCullX=NaN,lastCullZ=NaN;
 function updateWorldChunks(force=false){
  const chunkX=Math.floor(player.x/16),chunkZ=Math.floor(player.z/16);
- if(!force&&chunkX===lastChunkX&&chunkZ===lastChunkZ)return;
- lastChunkX=chunkX;lastChunkZ=chunkZ;
+ const chunkChanged=force||chunkX!==lastChunkX||chunkZ!==lastChunkZ;
+ if(chunkChanged){
+  lastChunkX=chunkX;lastChunkZ=chunkZ;
  // Keep the surrounding 32x32 columns loaded; old chunks remain in memory,
  // while meshes outside the active render radius are hidden.
  for(let dx=-1;dx<=0;dx++)for(let dz=-1;dz<=0;dz++)generateChunk(chunkX+dx,chunkZ+dz);
+ }
+ if(!force&&Number.isFinite(lastCullX)&&(player.x-lastCullX)**2+(player.z-lastCullZ)**2<16)return;
+ lastCullX=player.x;lastCullZ=player.z;
  const renderRadius=22,limit=renderRadius*renderRadius;
  for(const mesh of objects){
   const dx=mesh.userData.x-player.x,dz=mesh.userData.z-player.z;
