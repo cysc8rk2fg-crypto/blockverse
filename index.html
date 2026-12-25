@@ -92,60 +92,52 @@ const mats={grass:new THREE.MeshLambertMaterial({color:0x65a84b}),dirt:new THREE
 const blockGeo=new THREE.BoxGeometry(1,1,1),blocks=new Map(),objects=[];
 let crackOverlay=null,crackStage=-1,crackTarget=null;
 function makeMinecraftCrackTexture(stage,seedValue){
+ // Original 16x16 pixel-art damage overlay, inspired by the reference
+ // game's ten-stage damage system without copying its proprietary textures.
  const canvas=document.createElement('canvas');
- canvas.width=canvas.height=64;
+ canvas.width=canvas.height=16;
  const ctx=canvas.getContext('2d');
- ctx.clearRect(0,0,64,64);
+ ctx.clearRect(0,0,16,16);
  let seed=(seedValue>>>0)||91427;
  const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
- const clamp=n=>Math.max(3,Math.min(60,n));
- const center=32;
- // Ten progressively denser, pixel-stepped crack overlays like Minecraft.
- const mainCount=2+stage;
- const reach=12+stage*4.6;
+ const clamp=n=>Math.max(1,Math.min(14,Math.round(n)));
  const segments=[];
- for(let ray=0;ray<mainCount;ray++){
-  const angle=(Math.PI*2*ray/mainCount)+(rand()-.5)*.42;
+ const center=7.5;
+ const rayCount=2+stage;
+ const reach=2.2+stage*.62;
+ for(let ray=0;ray<rayCount;ray++){
+  const angle=ray*Math.PI*2/rayCount+(rand()-.5)*.55;
   let x=center,y=center;
-  const count=3+Math.floor(stage*.7);
+  const count=2+Math.floor(stage/3);
   for(let n=0;n<count;n++){
-   const step=reach/count*(.72+rand()*.55);
-   const bend=(rand()-.5)*.95;
-   const nextX=clamp(Math.round(x+Math.cos(angle+bend)*step/2)*2);
-   const nextY=clamp(Math.round(y+Math.sin(angle+bend)*step/2)*2);
-   segments.push([[x,y],[nextX,nextY]]);
-   x=nextX;y=nextY;
+   const step=reach/count*(.7+rand()*.6);
+   const bend=(rand()-.5)*.9;
+   const nx=clamp(x+Math.cos(angle+bend)*step);
+   const ny=clamp(y+Math.sin(angle+bend)*step);
+   segments.push([[Math.round(x),Math.round(y)],[nx,ny]]);
+   x=nx;y=ny;
   }
  }
- // Add short angular branches as damage becomes more severe.
- const branchChance=.12+stage*.075;
- const baseSegments=segments.slice();
- for(const seg of baseSegments){
-  if(rand()>branchChance)continue;
-  const [p,q]=seg;
-  const dx=q[0]-p[0],dy=q[1]-p[1];
-  const angle=Math.atan2(dy,dx)+(rand()<.5?-1:1)*(.75+rand()*.8);
-  const length=4+rand()*(3+stage*1.7);
-  const mid=[q[0],q[1]];
-  const end=[clamp(Math.round((mid[0]+Math.cos(angle)*length)/2)*2),clamp(Math.round((mid[1]+Math.sin(angle)*length)/2)*2)];
-  segments.push([mid,end]);
+ const base=segments.slice();
+ for(const seg of base){
+  if(rand()>.08+stage*.055)continue;
+  const [p,q]=seg,angle=Math.atan2(q[1]-p[1],q[0]-p[0])+(rand()<.5?-1:1)*(.7+rand()*.8);
+  const length=1+rand()*(.8+stage*.18);
+  segments.push([q,[clamp(q[0]+Math.cos(angle)*length),clamp(q[1]+Math.sin(angle)*length)]]);
  }
- // Pixel-art dark core with a restrained brown edge, no smooth vector spokes.
- ctx.lineCap='square';ctx.lineJoin='miter';
+ // Pixel-step edges and dark centers reproduce the blocky damage silhouette.
  for(const [p,q] of segments){
   ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);
-  ctx.strokeStyle='rgba(53,39,28,.62)';ctx.lineWidth=3.1;ctx.stroke();
+  ctx.strokeStyle='rgba(68,53,40,.72)';ctx.lineWidth=2.2;ctx.lineCap='square';ctx.stroke();
  }
  for(const [p,q] of segments){
   ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);
-  ctx.strokeStyle='rgba(20,16,13,.96)';ctx.lineWidth=1.65;ctx.stroke();
+  ctx.strokeStyle='rgba(19,15,12,.98)';ctx.lineWidth=1;ctx.lineCap='square';ctx.stroke();
  }
- // Tiny chips around the fractures in later stages.
- if(stage>=5){
-  const chips=stage*2;
-  for(let i=0;i<chips;i++){
-   const x=Math.round((12+rand()*40)/2)*2,y=Math.round((12+rand()*40)/2)*2;
-   ctx.fillStyle='rgba(22,17,13,.8)';ctx.fillRect(x,y,2,2);
+ if(stage>=6){
+  for(let i=0;i<stage-4;i++){
+   const x=clamp(Math.round(rand()*14)),y=clamp(Math.round(rand()*14));
+   ctx.fillStyle='rgba(18,14,11,.9)';ctx.fillRect(x,y,1,1);
   }
  }
  const texture=new THREE.CanvasTexture(canvas);
