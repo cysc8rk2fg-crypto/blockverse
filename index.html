@@ -32,6 +32,13 @@ canvas{display:block;width:100%;height:100%}
 .slot small{font-size:10px}.slot.active{border:3px solid #fff;box-shadow:0 0 0 1px #222}
 #mode{position:fixed;z-index:8;right:9px;top:49px;padding:5px 8px;border:0;border-radius:4px;background:#263747d9;color:white;font-size:10px}
 #status{position:fixed;z-index:8;left:9px;top:58px;background:#263747c9;color:white;padding:5px 8px;border-radius:4px;font-size:10px}
+#inventoryPanel{display:none;position:fixed;z-index:25;inset:5% 4%;background:#c6b59a;border:5px solid #554638;border-radius:8px;padding:12px;color:#241c16;overflow:auto;box-shadow:0 8px 30px #0009}
+#inventoryPanel h2{margin:0 0 10px;font-size:20px}
+#inventoryItems,#recipeList{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:8px 0 14px}
+.invCell,.recipeButton{min-height:48px;border:2px solid #74634f;background:#8e806b;color:#fff;border-radius:3px;padding:5px;font-size:11px;overflow-wrap:anywhere}
+.invCell strong{display:block;font-size:15px}
+.recipeButton:disabled{opacity:.45}
+#closeInventory{width:100%;padding:10px;background:#526b7e;color:white;border:0;border-radius:5px}
 #menu{display:none;position:fixed;z-index:20;inset:0;background:#0009;align-items:center;justify-content:center}
 #menu>div{background:#263747;color:white;padding:20px;border-radius:12px;width:min(320px,90vw)}
 #menu button{width:100%;padding:10px;margin-top:8px;background:#526b7e;color:white;border:0;border-radius:6px}
@@ -50,7 +57,7 @@ canvas{display:block;width:100%;height:100%}
 <div id="health" class="hud">❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️</div>
 <div id="armor" class="hud">♜♜♜♜♜♜♜♜♜♜</div>
 <div id="food" class="hud">🍗🍗🍗🍗🍗🍗🍗🍗🍗🍗</div>
-<div id="topbuttons"><button id="chat" aria-label="Чат">▤</button><button id="pause" aria-label="Пауза">Ⅱ</button></div>
+<div id="topbuttons"><button id="chat" aria-label="Чат">▤</button><button id="inventoryOpen" aria-label="Инвентарь">▦</button><button id="pause" aria-label="Пауза">Ⅱ</button></div>
 <div id="cross">+</div>
 <div id="status">Здоровье: 20 · Голод: 20</div>
 <button id="mode">РЕЖИМ: ТВОРЧЕСТВО</button>
@@ -62,6 +69,7 @@ canvas{display:block;width:100%;height:100%}
 </div>
 <div id="actions"><button id="break">УДАР</button><button id="place">ПОСТАВИТЬ</button><button id="jump">ПРЫЖОК</button></div>
 <div id="hotbar"></div>
+<div id="inventoryPanel"><h2>Инвентарь и создание</h2><div id="inventoryItems"></div><h3>Рецепты</h3><div id="recipeList"></div><button id="closeInventory">Закрыть</button></div>
 <div id="menu"><div><h2>BLOCKVERSE</h2><button id="resume">Продолжить</button><button id="save">Сохранить</button></div></div>
 </div>
 <script type="module">
@@ -69,6 +77,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 import {VoxelPhysics} from './js/physics.js';
 import {getBreakDuration} from './js/block-catalog.js';
 import {terrainColumn,caveAt,oreAt} from './js/worldgen.js';
+import {Inventory,RECIPES,ITEM_LABELS} from './js/inventory.js';
 // Блокировка выделения, копирования и жестов масштабирования.
 // Усиленная блокировка системного выделения и меню копирования в мобильном Safari.
 document.addEventListener('selectionchange',()=>{
@@ -90,7 +99,7 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x87bff0);scene.f
 const camera=new THREE.PerspectiveCamera(72,1,.1,120);
 scene.add(new THREE.HemisphereLight(0xffffff,0x65734d,2));
 const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(20,35,10);scene.add(sun);
-const mats={grass:new THREE.MeshLambertMaterial({color:0x65a84b}),dirt:new THREE.MeshLambertMaterial({color:0x80502f}),stone:new THREE.MeshLambertMaterial({color:0x858585}),wood:new THREE.MeshLambertMaterial({color:0x98602f}),leaves:new THREE.MeshLambertMaterial({color:0x347d43})};
+const mats={grass:new THREE.MeshLambertMaterial({color:0x65a84b}),dirt:new THREE.MeshLambertMaterial({color:0x80502f}),stone:new THREE.MeshLambertMaterial({color:0x858585}),wood:new THREE.MeshLambertMaterial({color:0x98602f}),leaves:new THREE.MeshLambertMaterial({color:0x347d43}),snow:new THREE.MeshLambertMaterial({color:0xe9f3f8}),sand:new THREE.MeshLambertMaterial({color:0xd9c27a}),coal_ore:new THREE.MeshLambertMaterial({color:0x383838}),iron_ore:new THREE.MeshLambertMaterial({color:0xb18d78}),gold_ore:new THREE.MeshLambertMaterial({color:0xd7b83f}),diamond_ore:new THREE.MeshLambertMaterial({color:0x42d6d5})};
 const blockGeo=new THREE.BoxGeometry(1,1,1),blocks=new Map(),objects=[];
 let crackOverlay=null,crackStage=-1,crackTarget=null;
 function makeMinecraftCrackTexture(stage,seedValue){
@@ -206,10 +215,30 @@ function generate(cx,cz){
 generate(0,0);
 const player={x:0,y:terrainHeight(0,5)+2.3,z:5,yaw:0,pitch:0,vy:0,grounded:true};
 const physics=new VoxelPhysics({blocks,key,terrainHeight});
-const held={};let selected='grass',mode='creative',health=20,hunger=20;
+const held={};let selected='grass',mode='creative',health=20,hunger=20;\nconst inventory=new Inventory(36);\nfor(const type of ['grass','dirt','stone','wood','leaves'])inventory.add(type,64);
 const items=['grass','dirt','stone','wood','leaves','grass','dirt','stone','wood'];
 const icons={grass:'🟩',dirt:'🟫',stone:'⬜',wood:'🪵',leaves:'🌿'};
 const hotbar=document.querySelector('#hotbar');
+const inventoryPanel=document.querySelector('#inventoryPanel');
+function renderInventory(){
+ const root=document.querySelector('#inventoryItems');root.innerHTML='';
+ for(const [id,count] of inventory.items){
+  const cell=document.createElement('div');cell.className='invCell';
+  cell.innerHTML='<strong>'+count+'</strong>'+(ITEM_LABELS[id]||id);root.append(cell);
+ }
+ const recipes=document.querySelector('#recipeList');recipes.innerHTML='';
+ for(const recipe of RECIPES){
+  const b=document.createElement('button');b.className='recipeButton';
+  const need=Object.entries(recipe.input).map(([id,n])=>(ITEM_LABELS[id]||id)+' ×'+n).join(', ');
+  const gives=Object.entries(recipe.output).map(([id,n])=>(ITEM_LABELS[id]||id)+' ×'+n).join(', ');
+  b.textContent=recipe.name+'\\n'+need+' → '+gives;
+  b.disabled=!inventory.canCraft(recipe);
+  b.addEventListener('click',()=>{if(inventory.craft(recipe)){renderInventory();saveWorld(false);}});
+  recipes.append(b);
+ }
+}
+document.querySelector('#inventoryOpen').addEventListener('click',()=>{renderInventory();inventoryPanel.style.display='block';});
+document.querySelector('#closeInventory').addEventListener('click',()=>inventoryPanel.style.display='none');
 items.forEach((type,i)=>{const b=document.createElement('button');b.className='slot'+(i===0?' active':'');b.innerHTML=`${icons[type]}<small>${i===0?64:32}</small>`;b.onclick=()=>{selected=type;document.querySelectorAll('.slot').forEach(x=>x.classList.remove('active'));b.classList.add('active')};hotbar.append(b)});
 const ray=new THREE.Raycaster();
 function targeted(){ray.setFromCamera(new THREE.Vector2(0,0),camera);return ray.intersectObjects(objects,false)[0]}
@@ -250,9 +279,9 @@ function updateBreaking(now){
  const progress=Math.min(1,(now-breakStarted)/duration);
  showCracks(hit,progress);
  breakButton.textContent='ЛОМАТЬ '+Math.floor(progress*100)+'%';
- if(progress>=1){clearCrackOverlay();removeBlock(mesh);breakKey='';breakMesh=null;breakStarted=now;breakButton.textContent='УДАР';}
+ if(progress>=1){clearCrackOverlay();inventory.add(mesh.userData.type==='stone'?'cobblestone':mesh.userData.type,1);removeBlock(mesh);breakKey='';breakMesh=null;breakStarted=now;breakButton.textContent='УДАР';}
 }
-function placeTarget(){const h=targeted();if(!h||h.distance>7)return;const p=h.object.position.clone().add(h.face.normal);const x=Math.round(p.x),y=Math.round(p.y),z=Math.round(p.z);if(Math.abs(x-player.x)<1&&Math.abs(z-player.z)<1&&Math.abs(y-player.y)<2)return;const id=key(x,y,z);if(blocks.has(id))return;addBlock(x,y,z,selected);removedBlocks.delete(id);placedBlocks.set(id,{x,y,z,type:selected})}
+function placeTarget(){const h=targeted();if(!h||h.distance>7)return;if(mode==='survival'&&!inventory.remove(selected,1))return;const p=h.object.position.clone().add(h.face.normal);const x=Math.round(p.x),y=Math.round(p.y),z=Math.round(p.z);if(Math.abs(x-player.x)<1&&Math.abs(z-player.z)<1&&Math.abs(y-player.y)<2)return;const id=key(x,y,z);if(blocks.has(id))return;addBlock(x,y,z,selected);removedBlocks.delete(id);placedBlocks.set(id,{x,y,z,type:selected})}
 function bindGameAction(id,action){
  const button=document.querySelector(id);
  button.addEventListener('pointerdown',e=>{e.preventDefault();action()},{passive:false});
@@ -330,7 +359,7 @@ document.querySelector('#mode').onclick=e=>{mode=mode==='creative'?'survival':'c
 document.querySelector('#pause').onclick=()=>document.querySelector('#menu').style.display='flex';
 document.querySelector('#resume').onclick=()=>document.querySelector('#menu').style.display='none';
 function saveWorld(showMessage=true){
- const data={version:1,player:{x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch},mode,health,hunger,removed:[...removedBlocks],placed:[...placedBlocks.values()],savedAt:Date.now()};
+ const data={version:1,inventory:inventory.serialize(),player:{x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch},mode,health,hunger,removed:[...removedBlocks],placed:[...placedBlocks.values()],savedAt:Date.now()};
  try{
   localStorage.setItem(SAVE_KEY,JSON.stringify(data));
   if(showMessage){const b=document.querySelector('#save');b.textContent='Сохранено';setTimeout(()=>b.textContent='Сохранить',1400);}
@@ -343,7 +372,7 @@ function saveWorld(showMessage=true){
 function loadWorld(){
  try{
   const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
-  const data=JSON.parse(raw);if(!data||data.version!==1)return;
+  const data=JSON.parse(raw);if(!data||data.version!==1)return;\n  if(Array.isArray(data.inventory))inventory.restore(data.inventory);
   for(const id of data.removed||[]){const mesh=blocks.get(id);if(mesh){scene.remove(mesh);blocks.delete(id);const i=objects.indexOf(mesh);if(i>=0)objects.splice(i,1);}removedBlocks.add(id);}
   for(const item of data.placed||[]){if(!item||!Number.isFinite(item.x)||!Number.isFinite(item.y)||!Number.isFinite(item.z)||!mats[item.type])continue;addBlock(item.x,item.y,item.z,item.type);placedBlocks.set(key(item.x,item.y,item.z),item);}
   if(data.player&&[data.player.x,data.player.y,data.player.z,data.player.yaw].every(Number.isFinite)){
@@ -358,7 +387,7 @@ loadWorld();
 document.querySelector('#save').onclick=()=>{if(saveWorld())document.querySelector('#menu').style.display='none';};
 window.addEventListener('pagehide',()=>saveWorld(false));
 
-document.querySelector('#chat').onclick=()=>alert('Чат появится в сетевой версии.');
+document.querySelector('#chat').onclick=()=>{renderInventory();inventoryPanel.style.display='block';};
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,200));resize();
 let previous=performance.now();
