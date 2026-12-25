@@ -366,7 +366,7 @@ function updateWorldChunks(force=false){
 
 const player={x:0,y:terrainHeight(0,5)+2.3,z:5,yaw:0,pitch:0,vy:0,grounded:true};
 updateWorldChunks(true);
-applyBundledChristmasPack();
+// Built-in BLOCKVERSE pixel textures are the stable default renderer.
 const physics=new VoxelPhysics({blocks,key,terrainHeight});
 const creatureMeshes=[];
 const creatureMaterial={passive:new THREE.MeshLambertMaterial({color:0xb7b7b7}),hostile:new THREE.MeshLambertMaterial({color:0x426b35})};
