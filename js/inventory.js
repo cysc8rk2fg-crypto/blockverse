@@ -14,7 +14,7 @@ export const RECIPES = Object.freeze([
 export class Inventory {
  constructor(size=36,maxStack=64){this.size=size;this.maxStack=maxStack;this.items=new Map();}
  count(id){return this.items.get(id)||0;}
- canAdd(id,count=1){if(!id||!Number.isInteger(count)||count<=0)return false;const existing=this.count(id);if(existing+count<=this.maxStack)return true;return existing===0&&this.items.size<this.size&&count<=this.maxStack;}
+ canAdd(id,count=1){if(!id||!Number.isInteger(count)||count<=0||count>this.maxStack)return false;const existing=this.count(id);if(existing>0)return existing+count<=this.maxStack;return this.items.size<this.size;}
  add(id,count=1){if(!id||!Number.isInteger(count)||count<=0)return 0;const existing=this.count(id);if(existing===0&&this.items.size>=this.size)return 0;const accepted=Math.min(count,this.maxStack-existing);if(accepted<=0)return 0;this.items.set(id,existing+accepted);return accepted;}
  remove(id,count=1){const have=this.count(id);if(!Number.isInteger(count)||count<=0||have<count)return false;const left=have-count;if(left)this.items.set(id,left);else this.items.delete(id);return true;}
  canCraft(recipe){if(!Object.entries(recipe.input).every(([id,n])=>this.count(id)>=n))return false;return Object.entries(recipe.output).every(([id,n])=>this.canAdd(id,n));}
