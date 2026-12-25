@@ -316,7 +316,7 @@ function updateBreaking(now){
  const progress=Math.min(1,(now-breakStarted)/duration);
  showCracks(hit,progress);
  breakButton.textContent='ЛОМАТЬ '+Math.floor(progress*100)+'%';
- if(progress>=1){clearCrackOverlay();inventory.add(mesh.userData.type==='stone'?'cobblestone':mesh.userData.type,1);refreshHotbar();removeBlock(mesh);breakKey='';breakMesh=null;breakStarted=now;breakButton.textContent='УДАР';}
+ if(progress>=1){clearCrackOverlay();const drop=mesh.userData.type==='stone'?'cobblestone':mesh.userData.type;const collected=mode==='creative'||inventory.add(drop,1)===1;if(collected){refreshHotbar();removeBlock(mesh);if(mode==='survival'&&inventoryPanel.style.display==='block')renderInventory();}else{breakButton.textContent='ИНВЕНТАРЬ ПОЛОН';}breakKey='';breakMesh=null;breakStarted=now;}
 }
 function placeTarget(){const h=targeted();if(!h||h.distance>7)return;const p=h.object.position.clone().add(h.face.normal);const x=Math.round(p.x),y=Math.round(p.y),z=Math.round(p.z);if(Math.abs(x-player.x)<1&&Math.abs(z-player.z)<1&&Math.abs(y-player.y)<2)return;const id=key(x,y,z);if(blocks.has(id))return;if(mode==='survival'&&!inventory.remove(selected,1))return;addBlock(x,y,z,selected);removedBlocks.delete(id);placedBlocks.set(id,{x,y,z,type:selected});refreshHotbar()}
 function bindGameAction(id,action){
