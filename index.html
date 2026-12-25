@@ -452,7 +452,7 @@ window.addEventListener('resize',resize);window.addEventListener('orientationcha
 let previous=performance.now();
 let autoSaveClock=0;
 let worldTime=0;
-const DAY_LENGTH=720;
+
 function updateDayNight(dt){worldTime=(worldTime+dt)%DAY_LENGTH;const phase=worldTime/DAY_LENGTH*Math.PI*2;const daylight=Math.max(.08,Math.sin(phase-Math.PI/2)*.5+.5);sun.intensity=.12+daylight*1.9;scene.background.setRGB(.035+daylight*.5,.055+daylight*.68,.12+daylight*.82);scene.fog.color.copy(scene.background);}
 let deathShown=false;
 document.querySelector('#respawn').addEventListener('click',()=>{health=20;hunger=20;player.x=0;player.z=5;player.y=terrainHeight(0,5)+2.3;player.vy=0;player.grounded=true;deathShown=false;document.querySelector('#gameOver').style.display='none';updateWorldChunks(true);saveWorld(false);});
